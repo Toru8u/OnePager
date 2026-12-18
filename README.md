@@ -20,6 +20,7 @@ OnePager brings together practical HTML-based utilities in one repository. These
 | [YouTube Player](youtube-player.html) | Minimalistischer, ablenkungsfreier YouTube-Player mit Dark/Light-Theme |
 | [Music Player](music-player.html) | YouTube-basierter Musik-Player mit Playlists, Warteschlange und integrierter Suche |
 | [Uhrzeit](uhrzeit.html) | Moderne Digital- und Analoguhr mit Weltzeituhr, Farbpaletten und Dark/Light-Mode |
+| [Pulp Dice Roller](pulp-dice-roller.html) | Inoffizieller Pulp-Würfelroller mit Action-Pool, Revolver Roulette und Fate Coin (kompatibel mit Outgunned Adventure) |
 
 
 # ✨ Features
