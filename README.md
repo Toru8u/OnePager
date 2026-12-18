@@ -31,3 +31,9 @@ OnePager brings together practical HTML-based utilities in one repository. These
 - Easy to customize - Clean, readable code structure
 
 
+## 📄 Lizenz & Hinweise
+- **Privates, nicht-kommerzielles Hobbyprojekt:** Keine Werbung, keine bezahlten Dienste und keine Spenden- oder Affiliate-Links.
+- **Lizenzabgrenzung:** Die [MIT-Lizenz](LICENSE) gilt ausschließlich für den eigenen Quellcode dieses Repositories. Genannte Marken, Spiele und Dienste Dritter (z. B. YouTube, Minecraft, Outgunned / Outgunned Adventure) sind Eigentum der jeweiligen Rechteinhaber und von der MIT-Lizenz ausgenommen.
+- **Datenschutz:** Hinweise zu GitHub Pages, lokaler Speicherung (`localStorage`) und externen APIs einzelner Tools befinden sich auf der Hauptseite ([index.html](index.html)).
+
+

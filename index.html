@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>OnePager — Kompakte HTML-Tools für den Browser</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #eef1f5;
+      --border: #d8dee6;
+      --text: #161b22;
+      --text-muted: #57606a;
+      --accent: #0969da;
+      --accent-soft: rgba(9, 105, 218, 0.1);
+      --ok-bg: rgba(26, 127, 55, 0.12);
+      --ok-text: #1a7f37;
+      --ext-bg: rgba(154, 103, 0, 0.12);
+      --ext-text: #9a6700;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-muted: #1f2630;
+        --border: #30363d;
+        --text: #e6edf3;
+        --text-muted: #8b949e;
+        --accent: #58a6ff;
+        --accent-soft: rgba(88, 166, 255, 0.14);
+        --ok-bg: rgba(63, 185, 80, 0.15);
+        --ok-text: #56d364;
+        --ext-bg: rgba(210, 153, 34, 0.16);
+        --ext-text: #e3b341;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 56px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    header.site-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    header.site-header h1 {
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    header.site-header p {
+      color: var(--text-muted);
+      max-width: 68ch;
+      margin-bottom: 18px;
+    }
+
+    nav.top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    nav.top-nav a {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    nav.top-nav a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    main section {
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .tool-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .tool-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tool-card h3 {
+      font-size: 1.05rem;
+      line-height: 1.3;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-local {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge-ext {
+      background: var(--ext-bg);
+      color: var(--ext-text);
+    }
+
+    .tool-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .tool-link {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .info-card h3 {
+      font-size: 1.02rem;
+      margin-top: 16px;
+      margin-bottom: 6px;
+    }
+
+    .info-card h3:first-child {
+      margin-top: 0;
+    }
+
+    .info-card p,
+    .info-card ul {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .info-card ul {
+      padding-left: 20px;
+    }
+
+    .info-card li {
+      margin-bottom: 4px;
+    }
+
+    footer.site-footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="site-header">
+      <span class="kicker">Privates Open-Source-Projekt</span>
+      <h1>OnePager</h1>
+      <p>
+        Eine Sammlung kompakter, eigenständiger HTML-Werkzeuge ohne Build-Prozess oder Installation.
+        Alle lokalen Tools laufen direkt im Browser.
+      </p>
+      <nav class="top-nav" aria-label="Hauptnavigation">
+        <a href="#tools">Tools</a>
+        <a href="#datenschutz">Datenschutzerklärung</a>
+        <a href="#hinweise">Projektstatus &amp; Lizenzabgrenzung</a>
+        <a href="https://github.com/Toru8u/OnePager" rel="noopener noreferrer">GitHub-Repository</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="tools" aria-labelledby="tools-heading">
+        <h2 class="section-title" id="tools-heading">Verfügbare Tools</h2>
+        <div class="tools-grid">
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>DayTracker</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Interaktiver Tracker für tägliche Gewohnheiten mit lokaler Speicherung im Browser.</p>
+            </div>
+            <a class="tool-link" href="DayTracker/index.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Font-Generator</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Wandelt Text direkt im Browser in stylische Unicode-Schriftarten für Web und Social Media.</p>
+            </div>
+            <a class="tool-link" href="font-generator.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Image Strip Cutter</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Schneidet und exportiert Bildstreifen oder Spritesheets lokal in Einzelbilder.</p>
+            </div>
+            <a class="tool-link" href="image-strip-cutter.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>One Word</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Digitale Browser-Edition des kooperativen Wort- und Partyspiels.</p>
+            </div>
+            <a class="tool-link" href="oneword.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>KreditKompass</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Kreditrechner zur unverbindlichen Beispielrechnung von Tilgung, Zinsen und Raten.</p>
+            </div>
+            <a class="tool-link" href="KreditKompass.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Uhrzeit</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Moderne Digital- und Analoguhr mit Weltzeituhr, Farbpaletten und Dark/Light-Mode.</p>
+            </div>
+            <a class="tool-link" href="uhrzeit.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Pulp Dice Roller</h3>
+                <span class="badge badge-local">Offline / Lokal</span>
+              </div>
+              <p>Inoffizieller Pulp-Würfelroller mit Action-Pool, Revolver Roulette und Fate Coin.</p>
+            </div>
+            <a class="tool-link" href="pulp-dice-roller.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Minecraft Server Status</h3>
+                <span class="badge badge-ext">Externe API</span>
+              </div>
+              <p>Live-Status-Scanner für Minecraft-Server mit Spieleranzeige, Ping und MOTD.</p>
+            </div>
+            <a class="tool-link" href="minecraft-info.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>YouTube Player</h3>
+                <span class="badge badge-ext">YouTube</span>
+              </div>
+              <p>Minimalistischer, ablenkungsfreier YouTube-Player mit Dark/Light-Theme.</p>
+            </div>
+            <a class="tool-link" href="youtube-player.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Music Player</h3>
+                <span class="badge badge-ext">YouTube</span>
+              </div>
+              <p>YouTube-basierter Musik-Player mit Playlists, Warteschlange und optionaler API-Suche.</p>
+            </div>
+            <a class="tool-link" href="music-player.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Timetracks</h3>
+                <span class="badge badge-ext">YouTube</span>
+              </div>
+              <p>Musik-Quizspiel mit integrierter YouTube-Wiedergabe.</p>
+            </div>
+            <a class="tool-link" href="timetracks.html">Tool öffnen →</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <div class="tool-head">
+                <h3>Timetracks 2</h3>
+                <span class="badge badge-ext">YouTube</span>
+              </div>
+              <p>Erweiterte v2-Version des Musik-Quizspiels mit YouTube-Wiedergabe.</p>
+            </div>
+            <a class="tool-link" href="timetracks_v2.html">Tool öffnen →</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="datenschutz" aria-labelledby="datenschutz-heading">
+        <h2 class="section-title" id="datenschutz-heading">Datenschutzerklärung</h2>
+        <div class="info-card">
+          <h3>1. Allgemeines &amp; Hosting über GitHub Pages</h3>
+          <p>
+            Diese Website wird als rein statisches, privates Angebot über <strong>GitHub Pages</strong>
+            (GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) bereitgestellt.
+            Beim Aufruf der Seiten erfasst GitHub technisch bedingt Verbindungsdaten (u. a. Ihre IP-Adresse,
+            Zeitpunkt des Zugriffs, Browser- und Betriebssysteminformationen) in Server-Logfiles, um die
+            Auslieferung und Sicherheit des Dienstes zu gewährleisten (Art. 6 Abs. 1 lit. f DSGVO).
+            Weitere Informationen finden Sie in der
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">GitHub General Privacy Statement</a>.
+          </p>
+
+          <h3>2. Keine eigenen Cookies, keine Webanalyse, keine externen Schriftarten</h3>
+          <p>
+            Dieses Projekt setzt <strong>keine</strong> eigenen Tracking-Cookies, keine Reichweitenmessung
+            (wie Google Analytics) und lädt weder externe Webfonts (z. B. Google Fonts) noch externe
+            CSS-CDNs nach. Alle reinen Offline-Tools verarbeiten Eingaben ausschließlich lokal in Ihrem Browser.
+          </p>
+
+          <h3>3. Lokale Speicherung im Browser (localStorage)</h3>
+          <p>
+            Einzelne Tools (z. B. DayTracker, Uhrzeit, Music Player) speichern Einstellungen, Spielstände
+            oder Playlists ausschließlich lokal im <code>localStorage</code> Ihres Browsers. Diese Daten werden
+            nicht an einen eigenen Server übertragen und können jederzeit über die Browser-Einstellungen
+            gelöscht werden.
+          </p>
+
+          <h3>4. Externe Dienste in bestimmten Tools</h3>
+          <ul>
+            <li>
+              <strong>YouTube-Einbindung (YouTube Player, Music Player, Timetracks / Timetracks 2):</strong>
+              Beim Laden dieser Tools wird eine Verbindung zu Servern von YouTube / Google LLC
+              (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA) über die YouTube IFrame API bzw.
+              optionale YouTube Data API v3 hergestellt. Dabei können IP-Adresse und Nutzungsdaten an Google
+              übermittelt und durch YouTube Cookies gesetzt werden. Es gelten die
+              <a href="https://www.youtube.com/t/terms" rel="noopener noreferrer">YouTube-Nutzungsbedingungen</a>
+              sowie die
+              <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Datenschutzerklärung von Google</a>.
+            </li>
+            <li>
+              <strong>Minecraft Server Status:</strong>
+              Bei einer manuellen Server-Abfrage sendet Ihr Browser die eingegebene Server-Adresse an die
+              externe Schnittstelle <code>api.mcsrvstat.us</code>, um den Online-Status abzurufen.
+            </li>
+          </ul>
+
+          <h3>5. Ihre Rechte nach der DSGVO</h3>
+          <p>
+            Sie haben im Rahmen der gesetzlichen Bestimmungen das Recht auf Auskunft (Art. 15 DSGVO),
+            Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung
+            (Art. 18 DSGVO), Datenübertragbarkeit (Art. 20 DSGVO), Widerspruch (Art. 21 DSGVO) sowie
+            das Recht auf Beschwerde bei einer Datenschutzaufsichtsbehörde (Art. 77 DSGVO).
+            Da dieses Projekt selbst keine personenbezogenen Daten auf eigenen Servern speichert, richten sich
+            entsprechende Anfragen zu Server-Logs direkt an GitHub bzw. bei externen Tools an den jeweiligen
+            Drittanbieter.
+          </p>
+        </div>
+      </section>
+
+      <section id="hinweise" aria-labelledby="hinweise-heading">
+        <h2 class="section-title" id="hinweise-heading">Projektstatus &amp; Lizenzabgrenzung</h2>
+        <div class="info-card">
+          <h3>Privates, nicht-kommerzielles Hobbyprojekt</h3>
+          <p>
+            OnePager ist ein rein privates, nicht-geschäftsmäßiges Open-Source-Hobbyprojekt ohne Werbung,
+            ohne bezahlte Dienste, ohne Spenden- oder Affiliate-Links. Technischen Kontakt und Hinweise
+            können Sie jederzeit über das
+            <a href="https://github.com/Toru8u/OnePager" rel="noopener noreferrer">GitHub-Repository</a>
+            (Issues / Pull Requests) übermitteln.
+          </p>
+
+          <h3>Lizenzabgrenzung (MIT-Lizenz vs. Rechte Dritter)</h3>
+          <p>
+            Die im Repository hinterlegte <a href="LICENSE">MIT-Lizenz</a> bezieht sich
+            <strong>ausschließlich auf den selbst geschriebenen Quellcode</strong> dieser HTML-Tools.
+            Alle genannten Produktnamen, Marken, Spiele, APIs und Logos Dritter (darunter insbesondere
+            <em>YouTube</em>, <em>Minecraft</em> sowie <em>Outgunned / Outgunned Adventure</em> von Two Little Mice)
+            bleiben Eigentum der jeweiligen Rechteinhaber und sind ausdrücklich von der MIT-Lizenz ausgenommen.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      OnePager · Privates Open-Source-Projekt · Quellcode unter <a href="LICENSE">MIT-Lizenz</a>
+    </footer>
+  </div>
+</body>
+</html>
