@@ -1,0 +1,3044 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Music Player</title>
+        <style>
+            :root {
+                --bg: #0b0d10;
+                --surface: #13161c;
+                --surface2: #1b2028;
+                --surface3: #242a35;
+                --border: rgba(255, 255, 255, 0.08);
+                --border-strong: rgba(255, 255, 255, 0.16);
+                --text: #f1f3f5;
+                --muted: #8b949e;
+                --accent: #1db954;
+                --accent-hover: #1ed760;
+                --accent-soft: rgba(29, 185, 84, 0.14);
+                --danger: #ef4444;
+                --danger-soft: rgba(239, 68, 68, 0.14);
+                --warn: #f59e0b;
+                --radius: 14px;
+                --radius-sm: 9px;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: "Inter", system-ui, -apple-system, sans-serif;
+                background:
+                    radial-gradient(
+                        900px 420px at 15% -10%,
+                        rgba(29, 185, 84, 0.08),
+                        transparent 60%
+                    ),
+                    var(--bg);
+                color: var(--text);
+                min-height: 100dvh;
+                padding: 20px 16px 40px;
+                line-height: 1.45;
+            }
+
+            /* Custom subtle scrollbars */
+            .tracklist-scroll::-webkit-scrollbar,
+            .pl-list::-webkit-scrollbar,
+            .search-results::-webkit-scrollbar {
+                width: 6px;
+            }
+            .tracklist-scroll::-webkit-scrollbar-track,
+            .pl-list::-webkit-scrollbar-track,
+            .search-results::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .tracklist-scroll::-webkit-scrollbar-thumb,
+            .pl-list::-webkit-scrollbar-thumb,
+            .search-results::-webkit-scrollbar-thumb {
+                background: var(--surface3);
+                border-radius: 999px;
+            }
+            .tracklist-scroll::-webkit-scrollbar-thumb:hover,
+            .pl-list::-webkit-scrollbar-thumb:hover,
+            .search-results::-webkit-scrollbar-thumb:hover {
+                background: var(--muted);
+            }
+
+            /* App Shell */
+            .app-shell {
+                width: 100%;
+                max-width: 1120px;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+            }
+            .app-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 12px;
+                padding-bottom: 14px;
+                border-bottom: 1px solid var(--border);
+            }
+            .brand-wrap {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+            .brand-title {
+                font-size: clamp(1.25rem, 3vw, 1.55rem);
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                color: var(--text);
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .brand-title .accent-dot {
+                color: var(--accent);
+            }
+            .active-pl-pill {
+                display: none;
+                align-items: center;
+                gap: 6px;
+                background: var(--accent-soft);
+                color: var(--accent);
+                border: 1px solid rgba(29, 185, 84, 0.3);
+                border-radius: 999px;
+                padding: 4px 11px;
+                font-size: 0.78rem;
+                font-weight: 600;
+                max-width: 260px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .header-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            /* Buttons & Inputs */
+            .btn-ghost {
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: var(--radius-sm);
+                color: var(--text);
+                font-size: 0.8rem;
+                font-weight: 600;
+                padding: 7px 12px;
+                cursor: pointer;
+                transition: all 0.15s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .btn-ghost:hover:not(:disabled) {
+                border-color: var(--accent);
+                color: var(--accent);
+                background: var(--surface2);
+            }
+            .btn-ghost:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+            .btn-accent {
+                background: var(--accent);
+                color: #051409;
+                border: none;
+                border-radius: var(--radius-sm);
+                padding: 8px 14px;
+                font-size: 0.82rem;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background 0.15s, transform 0.12s;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+            }
+            .btn-accent:hover:not(:disabled) {
+                background: var(--accent-hover);
+            }
+            .btn-accent:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+            .btn-danger {
+                background: var(--danger);
+                color: #fff;
+                border: none;
+                border-radius: var(--radius-sm);
+                padding: 9px 18px;
+                font-size: 0.84rem;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .btn-danger:hover {
+                filter: brightness(1.1);
+            }
+            .btn-cancel {
+                background: var(--surface2);
+                color: var(--text);
+                border: 1px solid var(--border-strong);
+                border-radius: var(--radius-sm);
+                padding: 9px 16px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .btn-cancel:hover {
+                background: var(--surface3);
+            }
+            .text-input {
+                width: 100%;
+                background: var(--bg);
+                border: 1px solid var(--border-strong);
+                border-radius: var(--radius-sm);
+                color: var(--text);
+                font-size: 0.84rem;
+                padding: 9px 11px;
+                outline: none;
+                transition: border-color 0.15s;
+            }
+            .text-input:focus {
+                border-color: var(--accent);
+            }
+            .field-label {
+                display: block;
+                font-size: 0.74rem;
+                font-weight: 600;
+                color: var(--muted);
+                margin-bottom: 4px;
+            }
+
+            /* Main 2-column grid */
+            .app-main {
+                display: grid;
+                grid-template-columns: minmax(0, 1.3fr) minmax(330px, 0.95fr);
+                gap: 18px;
+                align-items: start;
+            }
+            .stage-col,
+            .sidebar-col {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+                min-width: 0;
+            }
+
+            /* Cards */
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                overflow: hidden;
+            }
+            .player-card {
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            /* Video Stage */
+            .yt-wrapper {
+                position: relative;
+                width: 100%;
+                min-width: 200px;
+                min-height: 200px;
+                aspect-ratio: 16 / 9;
+                background: #000;
+                border-radius: var(--radius-sm);
+                overflow: hidden;
+                border: 1px solid var(--border);
+            }
+            #yt-player {
+                width: 100%;
+                height: 100%;
+            }
+            .player-empty-overlay {
+                position: absolute;
+                inset: 0;
+                background:
+                    radial-gradient(
+                        circle at center,
+                        rgba(29, 185, 84, 0.12),
+                        rgba(11, 13, 16, 0.94) 70%
+                    );
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                padding: 20px;
+                gap: 10px;
+                z-index: 2;
+            }
+            .player-empty-overlay .empty-icon {
+                font-size: 2.2rem;
+            }
+            .player-empty-overlay p {
+                color: var(--muted);
+                font-size: 0.88rem;
+                max-width: 320px;
+            }
+            .empty-cta-row {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-top: 4px;
+            }
+
+            /* Now Playing */
+            .now-playing {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+            .np-meta {
+                min-width: 0;
+                flex: 1;
+            }
+            .song-title {
+                font-size: clamp(1.08rem, 2.5vw, 1.32rem);
+                font-weight: 700;
+                letter-spacing: -0.02em;
+                color: var(--text);
+                word-break: break-word;
+            }
+            .song-artist {
+                color: var(--muted);
+                font-size: 0.9rem;
+                margin-top: 2px;
+            }
+            .np-badges {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .track-pill {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                padding: 4px 10px;
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: var(--muted);
+                white-space: nowrap;
+            }
+            .status {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                padding: 4px 11px;
+                font-size: 0.76rem;
+                color: var(--muted);
+                max-width: 100%;
+            }
+            .status-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--muted);
+                flex-shrink: 0;
+            }
+            .status.playing {
+                color: var(--accent);
+                border-color: rgba(29, 185, 84, 0.35);
+                background: var(--accent-soft);
+            }
+            .status.playing .status-dot {
+                background: var(--accent);
+            }
+            .status.buffering {
+                color: var(--warn);
+                border-color: rgba(245, 158, 11, 0.35);
+            }
+            .status.buffering .status-dot {
+                background: var(--warn);
+            }
+            .status.error {
+                color: var(--danger);
+                border-color: rgba(239, 68, 68, 0.35);
+                background: var(--danger-soft);
+            }
+            .status.error .status-dot {
+                background: var(--danger);
+            }
+            #statusText {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* Transport Bar */
+            .transport-bar {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 8px;
+                padding-top: 4px;
+            }
+            .ctrl-btn {
+                border: 1px solid var(--border-strong);
+                border-radius: 10px;
+                background: var(--surface2);
+                color: var(--text);
+                padding: 11px 6px;
+                cursor: pointer;
+                transition: all 0.15s;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                font-size: 0.72rem;
+                font-weight: 600;
+            }
+            .ctrl-btn .i {
+                font-size: 1.15rem;
+                line-height: 1;
+            }
+            .ctrl-btn:hover:not(:disabled) {
+                border-color: var(--accent);
+                color: var(--accent);
+                background: var(--surface3);
+            }
+            .ctrl-btn:disabled {
+                opacity: 0.35;
+                cursor: not-allowed;
+            }
+            .ctrl-btn.btn-play-main {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #051409;
+                font-weight: 700;
+            }
+            .ctrl-btn.btn-play-main:hover:not(:disabled) {
+                background: var(--accent-hover);
+                border-color: var(--accent-hover);
+                color: #051409;
+            }
+            .ctrl-btn.btn-stop:hover:not(:disabled) {
+                border-color: var(--danger);
+                color: var(--danger);
+                background: var(--danger-soft);
+            }
+
+            /* Queue Card */
+            .queue-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border);
+            }
+            .queue-title-group {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .section-title {
+                font-size: 0.8rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.07em;
+                color: var(--muted);
+            }
+            .count-badge {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                padding: 2px 8px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                color: var(--text);
+            }
+            .queue-actions {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .btn-compact {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                color: var(--text);
+                font-size: 0.74rem;
+                font-weight: 600;
+                padding: 5px 9px;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .btn-compact:hover:not(:disabled) {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .btn-compact:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+            .tracklist-scroll {
+                max-height: 320px;
+                overflow-y: auto;
+                padding: 8px;
+            }
+            .tl-item {
+                padding: 9px 10px;
+                border-radius: var(--radius-sm);
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                cursor: pointer;
+                transition: background 0.14s;
+                color: var(--muted);
+            }
+            .tl-item:hover {
+                background: var(--surface2);
+                color: var(--text);
+            }
+            .tl-item.active {
+                background: var(--accent-soft);
+                color: var(--accent);
+            }
+            .tl-idx {
+                width: 24px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                text-align: center;
+                flex-shrink: 0;
+                font-variant-numeric: tabular-nums;
+            }
+            .tl-info {
+                flex: 1;
+                min-width: 0;
+            }
+            .tl-title {
+                font-size: 0.84rem;
+                font-weight: 600;
+                color: var(--text);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .tl-item.active .tl-title {
+                color: var(--accent);
+            }
+            .tl-artist {
+                font-size: 0.74rem;
+                color: var(--muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .tl-rm-btn {
+                background: transparent;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                color: var(--muted);
+                font-size: 0.78rem;
+                padding: 4px 7px;
+                cursor: pointer;
+                opacity: 0.65;
+                flex-shrink: 0;
+                transition: all 0.15s;
+            }
+            .tl-item:hover .tl-rm-btn {
+                opacity: 1;
+            }
+            .tl-rm-btn:hover {
+                color: var(--danger);
+                border-color: rgba(239, 68, 68, 0.35);
+                background: var(--danger-soft);
+            }
+            .queue-empty {
+                padding: 26px 16px;
+                text-align: center;
+                color: var(--muted);
+                font-size: 0.84rem;
+            }
+
+            /* Sidebar Tabs */
+            .side-tabs {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-bottom: 1px solid var(--border);
+            }
+            .side-tab {
+                background: transparent;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                color: var(--muted);
+                font-size: 0.8rem;
+                font-weight: 600;
+                padding: 8px 6px;
+                cursor: pointer;
+                transition: all 0.15s;
+                text-align: center;
+            }
+            .side-tab:hover {
+                color: var(--text);
+            }
+            .side-tab.active {
+                background: var(--surface);
+                color: var(--accent);
+                border-color: var(--border-strong);
+            }
+            .side-pane {
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            /* Playlist Pane */
+            .storage-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+            .storage-meta {
+                flex: 1;
+                min-width: 0;
+            }
+            .storage-bar-text {
+                font-size: 0.74rem;
+                color: var(--muted);
+                margin-bottom: 5px;
+            }
+            .storage-bar-text span {
+                font-weight: 700;
+            }
+            .storage-track {
+                width: 100%;
+                height: 5px;
+                background: var(--bg);
+                border-radius: 999px;
+                overflow: hidden;
+            }
+            .storage-fill {
+                height: 100%;
+                width: 0%;
+                background: var(--accent);
+                border-radius: 999px;
+                transition: width 0.25s, background 0.25s;
+            }
+            .pl-list {
+                max-height: 460px;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .pl-entry {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 12px;
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border);
+                background: var(--surface2);
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .pl-entry:hover {
+                border-color: var(--border-strong);
+                background: var(--surface3);
+            }
+            .pl-entry.active {
+                background: var(--accent-soft);
+                border-color: rgba(29, 185, 84, 0.4);
+            }
+            .pl-entry-info {
+                flex: 1;
+                min-width: 0;
+            }
+            .pl-entry-name {
+                font-size: 0.88rem;
+                font-weight: 600;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .pl-entry.active .pl-entry-name {
+                color: var(--accent);
+            }
+            .pl-entry-meta {
+                font-size: 0.72rem;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+            .pl-entry-actions {
+                display: flex;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+            .pl-icon-btn {
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 7px;
+                color: var(--muted);
+                font-size: 0.78rem;
+                padding: 5px 8px;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .pl-icon-btn.export:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .pl-icon-btn.danger:hover {
+                border-color: var(--danger);
+                color: var(--danger);
+                background: var(--danger-soft);
+            }
+            .pl-empty {
+                padding: 24px 14px;
+                text-align: center;
+                color: var(--muted);
+                font-size: 0.84rem;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                align-items: center;
+            }
+
+            /* Search Pane */
+            .api-key-box {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                padding: 10px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .api-key-saved {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-size: 0.78rem;
+                color: var(--accent);
+                font-weight: 600;
+            }
+            .api-key-saved-actions {
+                display: flex;
+                gap: 6px;
+            }
+            .api-key-row {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+            }
+            .api-key-hint {
+                font-size: 0.72rem;
+                color: var(--muted);
+                line-height: 1.4;
+            }
+            .api-key-hint a {
+                color: var(--accent);
+                text-decoration: none;
+            }
+            .api-key-hint a:hover {
+                text-decoration: underline;
+            }
+            .search-bar {
+                display: flex;
+                gap: 8px;
+            }
+            .search-bar .text-input {
+                flex: 1;
+                min-width: 0;
+            }
+            .feedback-line {
+                font-size: 0.78rem;
+                color: var(--muted);
+                min-height: 18px;
+            }
+            .feedback-line.ok {
+                color: var(--accent);
+            }
+            .feedback-line.err {
+                color: var(--danger);
+            }
+            .search-results {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                max-height: 420px;
+                overflow-y: auto;
+            }
+            .sr-item {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                padding: 9px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .sr-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .sr-thumb {
+                width: 68px;
+                height: 38px;
+                border-radius: 5px;
+                object-fit: cover;
+                flex-shrink: 0;
+                background: #000;
+            }
+            .sr-meta {
+                flex: 1;
+                min-width: 0;
+            }
+            .sr-title {
+                font-size: 0.82rem;
+                font-weight: 600;
+                color: var(--text);
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            .sr-channel {
+                font-size: 0.72rem;
+                color: var(--muted);
+                margin-top: 2px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .sr-badge-added {
+                display: inline-block;
+                font-size: 0.67rem;
+                font-weight: 700;
+                color: var(--accent);
+                background: var(--accent-soft);
+                border: 1px solid rgba(29, 185, 84, 0.35);
+                border-radius: 4px;
+                padding: 1px 6px;
+                margin-left: 6px;
+                vertical-align: middle;
+            }
+            .sr-add-form,
+            .manual-form {
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+            }
+            .sr-add-form {
+                padding-top: 9px;
+                border-top: 1px solid var(--border);
+            }
+            .sr-form-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+            }
+            .sr-form-actions .btn-cancel,
+            .sr-form-actions .btn-accent {
+                padding: 6px 12px;
+                font-size: 0.78rem;
+            }
+
+            /* Import Pane (URL + CSV) */
+            .sub-card {
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .upload-area {
+                width: 100%;
+                border: 2px dashed var(--border-strong);
+                border-radius: var(--radius-sm);
+                padding: 20px 14px;
+                text-align: center;
+                cursor: pointer;
+                transition: border-color 0.2s, background 0.2s;
+            }
+            .upload-area:hover {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+            }
+            .upload-area input {
+                display: none;
+            }
+            .upload-icon {
+                font-size: 1.6rem;
+                margin-bottom: 4px;
+            }
+            .upload-area strong {
+                display: block;
+                font-size: 0.88rem;
+                margin-bottom: 2px;
+            }
+            .upload-area p {
+                color: var(--muted);
+                font-size: 0.76rem;
+            }
+            .csv-sample-bar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                font-size: 0.74rem;
+                color: var(--muted);
+            }
+            .csv-sample-bar code {
+                color: var(--text);
+                font-size: 0.72rem;
+            }
+
+            /* Native Dialogs */
+            dialog.native-modal {
+                margin: auto;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border-strong);
+                border-radius: var(--radius);
+                padding: 22px;
+                width: min(410px, 92vw);
+                box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+            }
+            dialog.native-modal:modal {
+                overscroll-behavior: contain;
+            }
+            dialog.native-modal::backdrop {
+                background: rgba(0, 0, 0, 0.72);
+                backdrop-filter: blur(2px);
+                overflow: hidden;
+                overscroll-behavior: contain;
+            }
+            .native-modal .dialog-title {
+                font-size: 1rem;
+                font-weight: 700;
+                margin-bottom: 8px;
+            }
+            .native-modal p {
+                font-size: 0.84rem;
+                color: var(--muted);
+                margin-bottom: 14px;
+                line-height: 1.5;
+            }
+            .modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+                margin-top: 8px;
+            }
+            .field-error {
+                font-size: 0.78rem;
+                color: var(--danger);
+                min-height: 18px;
+                margin-top: 6px;
+            }
+            .app-footer {
+                margin-top: 4px;
+                padding-top: 12px;
+                border-top: 1px solid var(--border);
+                font-size: 0.74rem;
+                color: var(--muted);
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 14px;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .app-footer-links {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+            .app-footer a {
+                color: var(--muted);
+                text-decoration: underline;
+            }
+            .app-footer a:hover {
+                color: var(--accent);
+            }
+
+            @media (max-width: 880px) {
+                .app-main {
+                    grid-template-columns: 1fr;
+                }
+            }
+            @media (max-width: 440px) {
+                body {
+                    padding: 14px 10px 32px;
+                }
+                .transport-bar {
+                    gap: 6px;
+                }
+                .ctrl-btn {
+                    padding: 10px 4px;
+                    font-size: 0.68rem;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app-shell">
+            <header class="app-header">
+                <div class="brand-wrap">
+                    <h1 class="brand-title">
+                        <span class="accent-dot">🎵</span> Music Player
+                    </h1>
+                    <span class="active-pl-pill" id="activePlaylistBadge"
+                        >–</span
+                    >
+                </div>
+                <div class="header-actions">
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        id="btnHeaderNew"
+                        onclick="openNewPlaylistDialog(null)"
+                    >
+                        + Neue Playlist
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        id="btnHeaderSearch"
+                        onclick="switchSideTab('search')"
+                    >
+                        🔍 Suche
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        id="btnHeaderImport"
+                        onclick="switchSideTab('import')"
+                    >
+                        📂 CSV / URL
+                    </button>
+                </div>
+            </header>
+
+            <main class="app-main">
+                <!-- Left Column: Player & Queue -->
+                <section class="stage-col" aria-label="Player und Warteschlange">
+                    <div class="card player-card">
+                        <div class="yt-wrapper">
+                            <div id="yt-player"></div>
+                            <div
+                                class="player-empty-overlay"
+                                id="playerEmptyOverlay"
+                            >
+                                <div class="empty-icon">🎧</div>
+                                <p>
+                                    Wähle links oder rechts eine Playlist aus
+                                    oder füge Songs über Suche, URL oder CSV
+                                    hinzu.
+                                </p>
+                                <div class="empty-cta-row">
+                                    <button
+                                        type="button"
+                                        class="btn-accent"
+                                        onclick="switchSideTab('search')"
+                                    >
+                                        🔍 Song suchen
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn-ghost"
+                                        onclick="switchSideTab('import')"
+                                    >
+                                        📂 CSV laden
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="now-playing">
+                            <div class="np-meta">
+                                <div class="song-title" id="songTitle">
+                                    Keine Playlist aktiv
+                                </div>
+                                <div class="song-artist" id="songArtist">
+                                    Playlist wählen oder Song hinzufügen
+                                </div>
+                            </div>
+                            <div class="np-badges">
+                                <span class="track-pill" id="songNum"
+                                    >0 Songs</span
+                                >
+                                <div class="status" id="status">
+                                    <span class="status-dot"></span>
+                                    <span id="statusText">Bereit</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="transport-bar">
+                            <button
+                                type="button"
+                                class="ctrl-btn"
+                                id="btnShuffle"
+                                onclick="shuffle()"
+                                title="Warteschlange mischen"
+                                disabled
+                            >
+                                <span class="i">🔀</span>Shuffle
+                            </button>
+                            <button
+                                type="button"
+                                class="ctrl-btn"
+                                id="btnPrev"
+                                onclick="prevSong()"
+                                title="Vorheriger Song"
+                                disabled
+                            >
+                                <span class="i">⏮</span>Zurück
+                            </button>
+                            <button
+                                type="button"
+                                class="ctrl-btn btn-play-main"
+                                id="btnPlay"
+                                onclick="togglePlay()"
+                                title="Abspielen / Pausieren"
+                                disabled
+                            >
+                                <span class="i" id="playIcon">▶</span>
+                                <span id="playLabel">Play</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="ctrl-btn btn-stop"
+                                id="btnStop"
+                                onclick="stopSong()"
+                                title="Wiedergabe stoppen & zurücksetzen (hilft wenn Stream hängt)"
+                                disabled
+                            >
+                                <span class="i">⏹</span>Stop
+                            </button>
+                            <button
+                                type="button"
+                                class="ctrl-btn"
+                                id="btnNext"
+                                onclick="nextSong()"
+                                title="Nächster Song"
+                                disabled
+                            >
+                                <span class="i">⏭</span>Weiter
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Queue / Tracklist Card -->
+                    <div class="card" id="queueCard">
+                        <div class="queue-header">
+                            <div class="queue-title-group">
+                                <span class="section-title"
+                                    >📋 Warteschlange</span
+                                >
+                                <span class="count-badge" id="listCount"
+                                    >0</span
+                                >
+                            </div>
+                            <div class="queue-actions">
+                                <button
+                                    type="button"
+                                    class="btn-compact"
+                                    id="btnExportActive"
+                                    onclick="exportActivePlaylist()"
+                                    title="Aktive Playlist als CSV exportieren"
+                                    disabled
+                                >
+                                    ⬇ CSV Export
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn-compact"
+                                    id="btnShuffleQueue"
+                                    onclick="shuffle()"
+                                    title="Warteschlange mischen"
+                                    disabled
+                                >
+                                    🔀 Mischen
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tracklist-scroll" id="listScroll">
+                            <div class="queue-empty">
+                                Keine aktive Playlist ausgewählt.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Right Column: Unified Tabbed Sidebar -->
+                <aside class="sidebar-col" aria-label="Playlists und Songs">
+                    <div class="card">
+                        <div class="side-tabs" role="tablist">
+                            <button
+                                type="button"
+                                role="tab"
+                                class="side-tab active"
+                                id="tabPlaylists"
+                                aria-selected="true"
+                                onclick="switchSideTab('playlists')"
+                            >
+                                📚 Playlists
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                class="side-tab"
+                                id="tabSearch"
+                                aria-selected="false"
+                                onclick="switchSideTab('search')"
+                            >
+                                🔍 Suche
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                class="side-tab"
+                                id="tabImport"
+                                aria-selected="false"
+                                onclick="switchSideTab('import')"
+                            >
+                                🔗 URL / CSV
+                            </button>
+                        </div>
+
+                        <!-- Pane 1: Playlists -->
+                        <div class="side-pane" id="panePlaylists">
+                            <div class="storage-header">
+                                <div class="storage-meta">
+                                    <div
+                                        class="storage-bar-text"
+                                        id="storageBar"
+                                    >
+                                        0 KB / ~5120 KB
+                                    </div>
+                                    <div class="storage-track">
+                                        <div
+                                            class="storage-fill"
+                                            id="storageFill"
+                                        ></div>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="btn-compact"
+                                    id="btnNewPlaylist"
+                                    onclick="openNewPlaylistDialog(null)"
+                                >
+                                    + Neu
+                                </button>
+                            </div>
+                            <div class="pl-list" id="plList"></div>
+                        </div>
+
+                        <!-- Pane 2: YouTube Search -->
+                        <div
+                            class="side-pane"
+                            id="paneSearch"
+                            style="display: none"
+                        >
+                            <div class="api-key-box">
+                                <div
+                                    class="api-key-saved"
+                                    id="apiKeySavedRow"
+                                    style="display: none"
+                                >
+                                    <span>🔑 API-Key gespeichert</span>
+                                    <div class="api-key-saved-actions">
+                                        <button
+                                            type="button"
+                                            class="btn-compact"
+                                            onclick="editApiKey()"
+                                        >
+                                            Ändern
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="pl-icon-btn danger"
+                                            onclick="clearApiKey()"
+                                            title="API-Key entfernen"
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="apiKeyEditRow">
+                                    <div class="api-key-row">
+                                        <input
+                                            type="password"
+                                            class="text-input"
+                                            id="apiKeyInput"
+                                            placeholder="YouTube Data API v3 Key"
+                                            autocomplete="off"
+                                        />
+                                        <button
+                                            type="button"
+                                            class="btn-compact"
+                                            id="apiKeyVisBtn"
+                                            onclick="toggleApiKeyVisibility()"
+                                            title="Key anzeigen/verstecken"
+                                        >
+                                            👁
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-accent"
+                                            onclick="saveApiKey()"
+                                        >
+                                            Speichern
+                                        </button>
+                                    </div>
+                                    <p
+                                        class="api-key-hint"
+                                        style="margin-top: 6px"
+                                    >
+                                        Kostenlosen Key erstellen unter
+                                        <a
+                                            href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            >console.cloud.google.com</a
+                                        >
+                                        (nur lokal im Browser gespeichert).
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form class="search-bar" id="ytSearchForm">
+                                <input
+                                    type="search"
+                                    class="text-input"
+                                    id="ytSearchInput"
+                                    placeholder="Song oder Interpret suchen..."
+                                />
+                                <button
+                                    type="submit"
+                                    class="btn-accent"
+                                    id="ytSearchBtn"
+                                >
+                                    Suchen
+                                </button>
+                            </form>
+
+                            <div class="feedback-line" id="searchStatus"></div>
+                            <div class="search-results" id="searchResults"></div>
+                        </div>
+
+                        <!-- Pane 3: URL & CSV Import -->
+                        <div
+                            class="side-pane"
+                            id="paneImport"
+                            style="display: none"
+                        >
+                            <div class="sub-card">
+                                <span class="section-title"
+                                    >🔗 YouTube-URL hinzufügen</span
+                                >
+                                <form class="manual-form" id="manualUrlForm">
+                                    <div>
+                                        <label
+                                            class="field-label"
+                                            for="manualUrl"
+                                            >YouTube-URL oder Video-ID</label
+                                        >
+                                        <input
+                                            type="text"
+                                            class="text-input"
+                                            id="manualUrl"
+                                            placeholder="https://www.youtube.com/watch?v=... oder youtu.be/..."
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="field-label"
+                                            for="manualTitle"
+                                            >Titel</label
+                                        >
+                                        <input
+                                            type="text"
+                                            class="text-input"
+                                            id="manualTitle"
+                                            placeholder="z.B. Bohemian Rhapsody"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="field-label"
+                                            for="manualArtist"
+                                            >Interpret</label
+                                        >
+                                        <input
+                                            type="text"
+                                            class="text-input"
+                                            id="manualArtist"
+                                            placeholder="z.B. Queen"
+                                            required
+                                        />
+                                    </div>
+                                    <div
+                                        class="feedback-line"
+                                        id="manualFeedback"
+                                    ></div>
+                                    <button type="submit" class="btn-accent">
+                                        + Zur Playlist hinzufügen
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="sub-card">
+                                <span class="section-title"
+                                    >📂 CSV-Import &amp; Vorlage</span
+                                >
+                                <div class="upload-area" id="uploadArea">
+                                    <div class="upload-icon">📂</div>
+                                    <strong>CSV-Datei laden &amp; speichern</strong>
+                                    <p>
+                                        Klick oder Datei hierhin ziehen · wird
+                                        lokal gespeichert
+                                    </p>
+                                    <input
+                                        type="file"
+                                        id="csvInput"
+                                        accept=".csv"
+                                    />
+                                </div>
+                                <div class="csv-sample-bar">
+                                    <span>
+                                        Format: <code>Title, Artist, URL</code>
+                                        (4-Spalten-CSVs werden ebenfalls
+                                        erkannt)
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="btn-compact"
+                                        id="btnSampleCsv"
+                                        onclick="downloadSampleCSV()"
+                                    >
+                                        ⬇ Beispiel-CSV
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </main>
+
+            <footer class="app-footer">
+                <span
+                    >Nutzt YouTube API Services · Unabhängige Anwendung (nicht
+                    von YouTube/Google)</span
+                >
+                <div class="app-footer-links">
+                    <a
+                        href="https://www.youtube.com/t/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >YouTube Nutzungsbedingungen</a
+                    >
+                    <a
+                        href="https://policies.google.com/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Google Datenschutzerklärung</a
+                    >
+                </div>
+            </footer>
+        </div>
+
+        <!-- Delete Native Dialog -->
+        <dialog
+            id="deleteDialog"
+            class="native-modal"
+            closedby="any"
+            aria-labelledby="deleteDialogTitle"
+        >
+            <h1 id="deleteDialogTitle" class="dialog-title">
+                Playlist löschen?
+            </h1>
+            <p id="deleteModalText">
+                Diese Playlist wird aus dem Browser-Speicher entfernt. Diese
+                Aktion kann nicht rückgängig gemacht werden.
+            </p>
+            <div class="modal-actions">
+                <button
+                    type="button"
+                    class="btn-cancel"
+                    id="deleteCancelBtn"
+                    autofocus
+                >
+                    Abbrechen
+                </button>
+                <button
+                    type="button"
+                    class="btn-danger"
+                    id="deleteConfirmBtn"
+                >
+                    Löschen
+                </button>
+            </div>
+        </dialog>
+
+        <!-- New Playlist Native Dialog -->
+        <dialog
+            id="newPlaylistDialog"
+            class="native-modal"
+            closedby="any"
+            aria-labelledby="newPlDialogTitle"
+        >
+            <h1 id="newPlDialogTitle" class="dialog-title">
+                Neue Playlist erstellen
+            </h1>
+            <p id="newPlDialogDesc">
+                Gib einen Namen für die neue Playlist ein.
+            </p>
+            <form id="newPlaylistForm">
+                <input
+                    type="text"
+                    class="text-input"
+                    id="newPlNameInput"
+                    placeholder="z.B. Feierabend Mix"
+                    maxlength="80"
+                    autofocus
+                />
+                <div class="field-error" id="newPlError"></div>
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn-cancel"
+                        id="newPlCancelBtn"
+                    >
+                        Abbrechen
+                    </button>
+                    <button type="submit" class="btn-accent">Erstellen</button>
+                </div>
+            </form>
+        </dialog>
+
+        <script>
+            // ── State & Constants ──────────────────────────────────────
+            var STORAGE_KEY = "musicplayer.playlists.v1";
+            var API_KEY_STORAGE = "musicplayer.yt_apikey.v1";
+
+            var playlist = [];
+            var idx = 0;
+            var ytPlayer = null;
+            var ytReady = false;
+            var playing = false;
+            var loadedVid = null;
+            var errorSkipTimer = null;
+            var activeKey = null;
+            var deleteTargetKey = null;
+            var lastSearchResults = [];
+            var openSearchFormIdx = -1;
+            var pendingTrack = null;
+
+            var SAMPLE_CSV_CONTENT =
+                "\uFEFF" +
+                [
+                    "Title,Artist,URL",
+                    '"Bohemian Rhapsody","Queen",https://www.youtube.com/watch?v=fJ9rUzIMcZQ',
+                    '"Billie Jean","Michael Jackson",https://www.youtube.com/watch?v=Zi_XLOBDo_Y',
+                    '"Smells Like Teen Spirit","Nirvana",https://www.youtube.com/watch?v=hTWKbfoikeg',
+                    '"99 Luftballons","Nena",https://www.youtube.com/watch?v=Fpu5a0Bl8eY',
+                    '"Blinding Lights","The Weeknd",https://www.youtube.com/watch?v=4NRXx6U8ABQ',
+                ].join("\n");
+
+            // ── djb2 Checksum ──────────────────────────────────────────
+            function djb2(str) {
+                var hash = 5381;
+                for (var i = 0; i < str.length; i++) {
+                    hash = (hash << 5) + hash + str.charCodeAt(i);
+                    hash = hash & 0x7fffffff;
+                }
+                return hash.toString(16);
+            }
+
+            // ── localStorage helpers ───────────────────────────────────
+            function loadDB() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function saveDB(db) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                    updateStorageBar();
+                    return true;
+                } catch (e) {
+                    if (e.name === "QuotaExceededError") {
+                        setStatus(
+                            "Speicher voll! Bitte eine Playlist löschen.",
+                            "error",
+                        );
+                    }
+                    return false;
+                }
+            }
+
+            function storageUsedKB() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY) || "";
+                    return Math.round((raw.length * 2) / 1024);
+                } catch (e) {
+                    return 0;
+                }
+            }
+
+            function updateStorageBar() {
+                var kb = storageUsedKB();
+                var pct = Math.min(100, Math.round((kb / 5120) * 100));
+                var color =
+                    pct > 80
+                        ? "var(--danger)"
+                        : pct > 60
+                          ? "var(--warn)"
+                          : "var(--accent)";
+                var textEl = document.getElementById("storageBar");
+                var fillEl = document.getElementById("storageFill");
+                textEl.innerHTML =
+                    '<span style="color:' +
+                    color +
+                    '">' +
+                    kb +
+                    " KB</span> / ~5120 KB (" +
+                    pct +
+                    "%)";
+                fillEl.style.width = pct + "%";
+                fillEl.style.background = color;
+            }
+
+            // ── Playlist Key aus Name ──────────────────────────────────
+            function keyFromFilename(name) {
+                return String(name || "")
+                    .replace(/\.csv$/i, "")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9äöüß\-_]/g, "-")
+                    .replace(/-+/g, "-")
+                    .replace(/^-|-$/g, "");
+            }
+
+            // ── Sidebar Tab Switcher ───────────────────────────────────
+            function switchSideTab(tab) {
+                var tabs = {
+                    playlists: {
+                        btn: "tabPlaylists",
+                        pane: "panePlaylists",
+                    },
+                    search: { btn: "tabSearch", pane: "paneSearch" },
+                    import: { btn: "tabImport", pane: "paneImport" },
+                };
+                Object.keys(tabs).forEach(function (k) {
+                    var active = k === tab;
+                    var btn = document.getElementById(tabs[k].btn);
+                    var pane = document.getElementById(tabs[k].pane);
+                    btn.classList.toggle("active", active);
+                    btn.setAttribute("aria-selected", String(active));
+                    pane.style.display = active ? "flex" : "none";
+                });
+            }
+
+            // ── Playlist-Manager rendern ───────────────────────────────
+            function renderPlManager() {
+                var db = loadDB();
+                var keys = Object.keys(db);
+                var el = document.getElementById("plList");
+
+                if (!keys.length) {
+                    el.innerHTML =
+                        '<div class="pl-empty">' +
+                        "<span>Noch keine Playlists gespeichert.</span>" +
+                        '<div class="empty-cta-row">' +
+                        '<button type="button" class="btn-accent" onclick="switchSideTab(\'search\')">🔍 Song suchen</button>' +
+                        '<button type="button" class="btn-ghost" onclick="switchSideTab(\'import\')">📂 CSV / URL</button>' +
+                        "</div>" +
+                        "</div>";
+                    return;
+                }
+
+                keys.sort(function (a, b) {
+                    return new Date(db[b].savedAt) - new Date(db[a].savedAt);
+                });
+
+                el.innerHTML = keys
+                    .map(function (k) {
+                        var pl = db[k];
+                        var isActive = k === activeKey;
+                        var savedDate = new Date(pl.savedAt).toLocaleDateString(
+                            "de-DE",
+                            {
+                                day: "2-digit",
+                                month: "2-digit",
+                                year: "2-digit",
+                            },
+                        );
+                        var sizeKB = Math.round(
+                            (JSON.stringify(pl.tracks || []).length * 2) / 1024,
+                        );
+                        var count = (pl.tracks || []).length;
+                        return (
+                            '<div class="pl-entry' +
+                            (isActive ? " active" : "") +
+                            '" data-key="' +
+                            escHtml(k) +
+                            '">' +
+                            '<div class="pl-entry-info">' +
+                            '<div class="pl-entry-name">' +
+                            escHtml(pl.name) +
+                            "</div>" +
+                            '<div class="pl-entry-meta">' +
+                            count +
+                            " Tracks · " +
+                            savedDate +
+                            " · " +
+                            sizeKB +
+                            " KB</div>" +
+                            "</div>" +
+                            '<div class="pl-entry-actions">' +
+                            '<button type="button" class="pl-icon-btn export" data-export="' +
+                            escHtml(k) +
+                            '" title="Als CSV exportieren">⬇</button>' +
+                            '<button type="button" class="pl-icon-btn danger" data-del="' +
+                            escHtml(k) +
+                            '" title="Playlist löschen">🗑</button>' +
+                            "</div>" +
+                            "</div>"
+                        );
+                    })
+                    .join("");
+            }
+
+            document
+                .getElementById("plList")
+                .addEventListener("click", function (e) {
+                    var exportBtn = e.target.closest("[data-export]");
+                    if (exportBtn) {
+                        e.stopPropagation();
+                        exportPlaylistCSV(exportBtn.dataset.export);
+                        return;
+                    }
+                    var delBtn = e.target.closest("[data-del]");
+                    if (delBtn) {
+                        e.stopPropagation();
+                        openDeleteModal(delBtn.dataset.del);
+                        return;
+                    }
+                    var entry = e.target.closest(".pl-entry");
+                    if (entry && entry.dataset.key) {
+                        loadFromStorage(entry.dataset.key);
+                    }
+                });
+
+            // ── CSV Import, Export & Beispiel-CSV ──────────────────────
+            function triggerCsvDownload(filename, content) {
+                var blob = new Blob([content], {
+                    type: "text/csv;charset=utf-8",
+                });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+            }
+
+            function downloadSampleCSV() {
+                triggerCsvDownload(
+                    "music-player-beispiel.csv",
+                    SAMPLE_CSV_CONTENT,
+                );
+                setStatus("⬇ Beispiel-CSV heruntergeladen", "");
+            }
+
+            function exportPlaylistCSV(key) {
+                var db = loadDB();
+                var pl = db[key];
+                if (!pl || !Array.isArray(pl.tracks) || !pl.tracks.length) {
+                    setStatus(
+                        "Playlist ist leer – nichts zu exportieren.",
+                        "error",
+                    );
+                    return;
+                }
+                var rows = ["Title,Artist,URL"];
+                for (var i = 0; i < pl.tracks.length; i++) {
+                    var t = pl.tracks[i];
+                    rows.push(
+                        [
+                            csvEscape(t.title),
+                            csvEscape(t.artist),
+                            csvEscape(
+                                "https://www.youtube.com/watch?v=" + t.vid,
+                            ),
+                        ].join(","),
+                    );
+                }
+                var filename =
+                    (keyFromFilename(pl.name) || "playlist") + ".csv";
+                triggerCsvDownload(filename, "\uFEFF" + rows.join("\n"));
+                setStatus("⬇ CSV exportiert: " + filename, "");
+            }
+
+            function exportActivePlaylist() {
+                if (!activeKey) return;
+                exportPlaylistCSV(activeKey);
+            }
+
+            function loadCSV(file) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    var content = String(e.target.result || "").replace(
+                        /^\uFEFF/,
+                        "",
+                    );
+                    var lines = content.split(/\r?\n/).filter(function (l) {
+                        return l.trim();
+                    });
+                    if (!lines.length) {
+                        document.getElementById("csvInput").value = "";
+                        setStatus("CSV-Datei ist leer!", "error");
+                        return;
+                    }
+
+                    // Header automatisch erkennen (falls Zeile 0 keine Video-ID enthält)
+                    var firstCols = parseCSV(lines[0]);
+                    var firstHasVid =
+                        (firstCols.length >= 4 &&
+                            Boolean(extractId(firstCols[3]))) ||
+                        (firstCols.length >= 3 &&
+                            Boolean(extractId(firstCols[2])));
+                    var startIdx = firstHasVid ? 0 : 1;
+
+                    var tracks = [];
+                    for (var i = startIdx; i < lines.length; i++) {
+                        var cols = parseCSV(lines[i]);
+                        var vid = null;
+                        if (cols.length >= 4) {
+                            var url4 = cols[3].trim();
+                            if (url4 && url4 !== "NOT_FOUND") {
+                                vid = extractId(url4);
+                            }
+                        }
+                        if (!vid && cols.length >= 3) {
+                            var url3 = cols[2].trim();
+                            if (url3 && url3 !== "NOT_FOUND") {
+                                vid = extractId(url3);
+                            }
+                        }
+                        if (!vid) continue;
+
+                        tracks.push({
+                            title: (cols[0] || "").trim() || "Unbekannter Titel",
+                            artist: (cols[1] || "").trim() || "Unbekannt",
+                            vid: vid,
+                        });
+                    }
+                    document.getElementById("csvInput").value = "";
+                    if (!tracks.length) {
+                        setStatus("Keine gültigen Songs gefunden!", "error");
+                        return;
+                    }
+
+                    var key =
+                        keyFromFilename(file.name) ||
+                        "playlist-" + Date.now();
+                    var hash = djb2(content);
+                    var db = loadDB();
+                    var isUpdate = false;
+
+                    if (db[key]) {
+                        if (db[key].hash === hash) {
+                            setStatus(
+                                "Playlist bereits aktuell, wird geladen.",
+                                "",
+                            );
+                            switchSideTab("playlists");
+                            loadFromStorage(key);
+                            return;
+                        }
+                        isUpdate = true;
+                    }
+
+                    db[key] = {
+                        name: file.name.replace(/\.csv$/i, ""),
+                        hash: hash,
+                        savedAt: new Date().toISOString(),
+                        trackCount: tracks.length,
+                        tracks: tracks,
+                    };
+
+                    if (!saveDB(db)) return;
+                    renderPlManager();
+                    switchSideTab("playlists");
+                    loadFromStorage(key);
+
+                    if (isUpdate) {
+                        setStatus(
+                            "✅ Playlist aktualisiert (" +
+                                tracks.length +
+                                " Tracks)",
+                            "",
+                        );
+                    }
+                };
+                reader.readAsText(file, "UTF-8");
+            }
+
+            // ── Playlist aus Storage aktivieren ───────────────────────
+            function loadFromStorage(key) {
+                var db = loadDB();
+                var pl = db[key];
+                if (!pl) return;
+
+                stopSong();
+                playlist = (pl.tracks || []).map(function (t) {
+                    return {
+                        title: t.title,
+                        artist: t.artist,
+                        vid: t.vid,
+                    };
+                });
+                idx = 0;
+                activeKey = key;
+
+                var badge = document.getElementById("activePlaylistBadge");
+                badge.textContent = pl.name;
+                badge.style.display = "inline-flex";
+
+                renderPlManager();
+                updateInfo();
+                renderTracklist();
+                if (lastSearchResults.length) renderSearchResults();
+
+                if (!playlist.length) {
+                    setStatus(
+                        "Leere Playlist geladen – füge Songs hinzu!",
+                        "",
+                    );
+                } else {
+                    setStatus(
+                        playlist.length + " Tracks geladen – Play drücken",
+                        "",
+                    );
+                }
+            }
+
+            // ── Native Dialogs (Löschen & Neue Playlist) ──────────────
+            var deleteDialog = document.getElementById("deleteDialog");
+            var newPlaylistDialog =
+                document.getElementById("newPlaylistDialog");
+
+            if (!("closedBy" in HTMLDialogElement.prototype)) {
+                var isOutsideDialog = function (e, dialog) {
+                    var r = dialog.getBoundingClientRect();
+                    return (
+                        e.clientX < r.left ||
+                        e.clientX > r.right ||
+                        e.clientY < r.top ||
+                        e.clientY > r.bottom
+                    );
+                };
+                document
+                    .querySelectorAll('dialog[closedby="any"]')
+                    .forEach(function (dialog) {
+                        var pressedOutside = false;
+                        dialog.addEventListener("pointerdown", function (e) {
+                            pressedOutside = isOutsideDialog(e, dialog);
+                        });
+                        dialog.addEventListener("pointerup", function (e) {
+                            if (
+                                pressedOutside &&
+                                isOutsideDialog(e, dialog)
+                            ) {
+                                dialog.close();
+                            }
+                        });
+                    });
+            }
+
+            deleteDialog.addEventListener("close", function () {
+                if (deleteDialog.returnValue !== "confirm") {
+                    deleteTargetKey = null;
+                }
+                deleteDialog.returnValue = "";
+            });
+
+            document
+                .getElementById("deleteCancelBtn")
+                .addEventListener("click", function () {
+                    deleteDialog.close("cancel");
+                });
+
+            document
+                .getElementById("deleteConfirmBtn")
+                .addEventListener("click", function () {
+                    confirmDelete();
+                });
+
+            function openDeleteModal(key) {
+                var db = loadDB();
+                var pl = db[key];
+                deleteTargetKey = key;
+                document.getElementById("deleteModalText").textContent =
+                    '"' +
+                    (pl ? pl.name : key) +
+                    '" wird aus dem Browser-Speicher entfernt. Diese Aktion kann nicht rückgängig gemacht werden.';
+                deleteDialog.showModal();
+            }
+
+            function confirmDelete() {
+                if (!deleteTargetKey) return;
+                var target = deleteTargetKey;
+                deleteTargetKey = null;
+                var db = loadDB();
+                delete db[target];
+                saveDB(db);
+
+                if (activeKey === target) {
+                    stopSong();
+                    activeKey = null;
+                    playlist = [];
+                    idx = 0;
+                    document.getElementById(
+                        "activePlaylistBadge",
+                    ).style.display = "none";
+                    updateInfo();
+                    renderTracklist();
+                }
+
+                renderPlManager();
+                if (lastSearchResults.length) renderSearchResults();
+                deleteDialog.close("confirm");
+            }
+
+            newPlaylistDialog.addEventListener("close", function () {
+                if (newPlaylistDialog.returnValue !== "create") {
+                    pendingTrack = null;
+                }
+                newPlaylistDialog.returnValue = "";
+            });
+
+            document
+                .getElementById("newPlCancelBtn")
+                .addEventListener("click", function () {
+                    newPlaylistDialog.close("cancel");
+                });
+
+            function openNewPlaylistDialog(trackPayload) {
+                pendingTrack = trackPayload || null;
+                var input = document.getElementById("newPlNameInput");
+                var errEl = document.getElementById("newPlError");
+                var descEl = document.getElementById("newPlDialogDesc");
+
+                input.value = "";
+                errEl.textContent = "";
+                if (pendingTrack && pendingTrack.track) {
+                    descEl.textContent =
+                        'Keine Playlist aktiv. Erstelle zuerst eine Playlist für "' +
+                        pendingTrack.track.title +
+                        '":';
+                } else {
+                    descEl.textContent =
+                        "Gib einen Namen für die neue Playlist ein.";
+                }
+                newPlaylistDialog.showModal();
+                input.focus();
+            }
+
+            document
+                .getElementById("newPlaylistForm")
+                .addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    var name = document
+                        .getElementById("newPlNameInput")
+                        .value.trim();
+                    var errEl = document.getElementById("newPlError");
+                    if (!name) {
+                        errEl.textContent = "Bitte einen Namen eingeben.";
+                        return;
+                    }
+                    var key = keyFromFilename(name) || "playlist-" + Date.now();
+                    var db = loadDB();
+                    if (db[key]) {
+                        errEl.textContent =
+                            "Eine Playlist mit diesem Namen existiert bereits.";
+                        return;
+                    }
+
+                    db[key] = {
+                        name: name,
+                        hash: "manual-" + Date.now(),
+                        savedAt: new Date().toISOString(),
+                        trackCount: 0,
+                        tracks: [],
+                    };
+                    if (!saveDB(db)) {
+                        errEl.textContent =
+                            "Speichern fehlgeschlagen (localStorage voll?).";
+                        return;
+                    }
+
+                    var pending = pendingTrack;
+                    pendingTrack = null;
+                    switchSideTab("playlists");
+                    loadFromStorage(key);
+                    newPlaylistDialog.close("create");
+
+                    if (pending && pending.track) {
+                        appendTrackToPlaylist(
+                            key,
+                            pending.track,
+                            pending.onSuccess,
+                        );
+                    }
+                });
+
+            // ── YouTube IFrame API ─────────────────────────────────────
+            var tag = document.createElement("script");
+            tag.src = "https://www.youtube.com/iframe_api";
+            document.head.appendChild(tag);
+
+            window.onYouTubeIframeAPIReady = function () {
+                ytPlayer = new YT.Player("yt-player", {
+                    playerVars: {
+                        autoplay: 0,
+                        rel: 0,
+                        iv_load_policy: 3,
+                        cc_load_policy: 0,
+                    },
+                    events: {
+                        onReady: function () {
+                            ytReady = true;
+                            var db = loadDB();
+                            var keys = Object.keys(db);
+                            if (keys.length) {
+                                setStatus(
+                                    "Playlist wählen oder Song suchen",
+                                    "",
+                                );
+                            } else {
+                                setStatus("Song suchen oder CSV laden", "");
+                            }
+                        },
+                        onStateChange: function (e) {
+                            if (e.data === YT.PlayerState.PLAYING) {
+                                playing = true;
+                                document.getElementById(
+                                    "playIcon",
+                                ).textContent = "⏸";
+                                document.getElementById(
+                                    "playLabel",
+                                ).textContent = "Pause";
+                                if (playlist[idx]) {
+                                    setStatus(
+                                        playlist[idx].title +
+                                            " – " +
+                                            playlist[idx].artist,
+                                        "playing",
+                                    );
+                                }
+                            } else if (e.data === YT.PlayerState.PAUSED) {
+                                playing = false;
+                                document.getElementById(
+                                    "playIcon",
+                                ).textContent = "▶";
+                                document.getElementById(
+                                    "playLabel",
+                                ).textContent = "Play";
+                                setStatus("Pausiert", "");
+                            } else if (e.data === YT.PlayerState.BUFFERING) {
+                                setStatus("Puffert...", "buffering");
+                            } else if (e.data === YT.PlayerState.ENDED) {
+                                playing = false;
+                                loadedVid = null;
+                                nextSong();
+                            }
+                        },
+                        onError: function (e) {
+                            playing = false;
+                            loadedVid = null;
+                            clearErrorSkip();
+                            document.getElementById("playIcon").textContent =
+                                "▶";
+                            document.getElementById("playLabel").textContent =
+                                "Play";
+                            if (playlist.length > 1) {
+                                setStatus(
+                                    "Fehler " +
+                                        e.data +
+                                        " – überspringe Song...",
+                                    "error",
+                                );
+                                errorSkipTimer = setTimeout(nextSong, 1500);
+                            } else {
+                                setStatus(
+                                    "Fehler " +
+                                        e.data +
+                                        " – Video nicht abspielbar",
+                                    "error",
+                                );
+                            }
+                        },
+                    },
+                });
+            };
+
+            // ── Upload Events ──────────────────────────────────────────
+            document
+                .getElementById("uploadArea")
+                .addEventListener("click", function () {
+                    document.getElementById("csvInput").click();
+                });
+            document
+                .getElementById("uploadArea")
+                .addEventListener("dragover", function (e) {
+                    e.preventDefault();
+                    this.style.borderColor = "var(--accent)";
+                });
+            document
+                .getElementById("uploadArea")
+                .addEventListener("dragleave", function () {
+                    this.style.borderColor = "var(--border-strong)";
+                });
+            document
+                .getElementById("uploadArea")
+                .addEventListener("drop", function (e) {
+                    e.preventDefault();
+                    this.style.borderColor = "var(--border-strong)";
+                    if (e.dataTransfer.files[0]) {
+                        loadCSV(e.dataTransfer.files[0]);
+                    }
+                });
+            document
+                .getElementById("csvInput")
+                .addEventListener("change", function (e) {
+                    if (e.target.files[0]) loadCSV(e.target.files[0]);
+                });
+
+            // ── Player Controls ────────────────────────────────────────
+            function clearErrorSkip() {
+                if (errorSkipTimer) {
+                    clearTimeout(errorSkipTimer);
+                    errorSkipTimer = null;
+                }
+            }
+
+            function updateTransportState() {
+                var hasTracks = playlist.length > 0;
+                document.getElementById("btnShuffle").disabled = !hasTracks;
+                document.getElementById("btnPrev").disabled = !hasTracks;
+                document.getElementById("btnPlay").disabled = !hasTracks;
+                document.getElementById("btnStop").disabled = !hasTracks;
+                document.getElementById("btnNext").disabled = !hasTracks;
+                document.getElementById("btnExportActive").disabled =
+                    !hasTracks;
+                document.getElementById("btnShuffleQueue").disabled =
+                    !hasTracks;
+                document.getElementById("playerEmptyOverlay").style.display =
+                    hasTracks ? "none" : "flex";
+            }
+
+            function updateInfo() {
+                updateTransportState();
+                if (!playlist.length) {
+                    document.getElementById("songNum").textContent = "0 Songs";
+                    document.getElementById("songTitle").textContent = activeKey
+                        ? "Playlist ist leer"
+                        : "Keine Playlist aktiv";
+                    document.getElementById("songArtist").textContent =
+                        activeKey
+                            ? "Füge Songs über Suche, URL oder CSV hinzu"
+                            : "Playlist wählen oder Song hinzufügen";
+                    return;
+                }
+                var s = playlist[idx];
+                document.getElementById("songNum").textContent =
+                    "Track " + (idx + 1) + " / " + playlist.length;
+                document.getElementById("songTitle").textContent = s.title;
+                document.getElementById("songArtist").textContent = s.artist;
+                highlightTracklist();
+            }
+
+            function playCurrent() {
+                clearErrorSkip();
+                if (!ytReady || !playlist.length) return;
+                var s = playlist[idx];
+                loadedVid = s.vid;
+                setStatus("Lade " + s.title + "...", "buffering");
+                ytPlayer.loadVideoById(s.vid);
+            }
+
+            function togglePlay() {
+                if (!ytReady || !playlist.length) return;
+                clearErrorSkip();
+                if (playing) {
+                    ytPlayer.pauseVideo();
+                } else if (
+                    loadedVid === playlist[idx].vid &&
+                    typeof ytPlayer.getPlayerState === "function" &&
+                    ytPlayer.getPlayerState() === YT.PlayerState.PAUSED
+                ) {
+                    ytPlayer.playVideo();
+                } else {
+                    playCurrent();
+                }
+            }
+
+            function stopSong() {
+                clearErrorSkip();
+                playing = false;
+                loadedVid = null;
+                if (ytPlayer && ytReady) {
+                    try {
+                        ytPlayer.stopVideo();
+                    } catch (e) {}
+                }
+                document.getElementById("playIcon").textContent = "▶";
+                document.getElementById("playLabel").textContent = "Play";
+                setStatus("⏹ Gestoppt", "");
+            }
+
+            function nextSong() {
+                if (!playlist.length) return;
+                idx = (idx + 1) % playlist.length;
+                updateInfo();
+                playCurrent();
+            }
+
+            function prevSong() {
+                if (!playlist.length) return;
+                idx = (idx - 1 + playlist.length) % playlist.length;
+                updateInfo();
+                playCurrent();
+            }
+
+            function jumpTo(i) {
+                if (!playlist.length || i < 0 || i >= playlist.length) return;
+                idx = i;
+                updateInfo();
+                playCurrent();
+            }
+
+            function shuffle() {
+                if (!playlist.length) return;
+                for (var i = playlist.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = playlist[i];
+                    playlist[i] = playlist[j];
+                    playlist[j] = tmp;
+                }
+                idx = 0;
+                loadedVid = null;
+                updateInfo();
+                renderTracklist();
+                setStatus("🔀 Warteschlange gemischt", "");
+            }
+
+            function setStatus(msg, type) {
+                var el = document.getElementById("status");
+                var textEl = document.getElementById("statusText");
+                textEl.textContent = msg;
+                el.className = "status" + (type ? " " + type : "");
+            }
+
+            function renderTracklist() {
+                var scrollEl = document.getElementById("listScroll");
+                document.getElementById("listCount").textContent = String(
+                    playlist.length,
+                );
+
+                if (!playlist.length) {
+                    scrollEl.innerHTML =
+                        '<div class="queue-empty">' +
+                        (activeKey
+                            ? "Diese Playlist enthält noch keine Songs."
+                            : "Keine aktive Playlist ausgewählt.") +
+                        "</div>";
+                    return;
+                }
+
+                scrollEl.innerHTML = playlist
+                    .map(function (s, i) {
+                        var isAct = i === idx;
+                        var numLabel = isAct
+                            ? "▶"
+                            : (i + 1 < 10 ? "0" : "") + (i + 1);
+                        return (
+                            '<div class="tl-item' +
+                            (isAct ? " active" : "") +
+                            '" id="tli' +
+                            i +
+                            '" data-tl-idx="' +
+                            i +
+                            '">' +
+                            '<span class="tl-idx">' +
+                            numLabel +
+                            "</span>" +
+                            '<div class="tl-info">' +
+                            '<div class="tl-title">' +
+                            escHtml(s.title) +
+                            "</div>" +
+                            '<div class="tl-artist">' +
+                            escHtml(s.artist) +
+                            "</div>" +
+                            "</div>" +
+                            '<button type="button" class="tl-rm-btn" data-rm-track="' +
+                            i +
+                            '" title="Aus Playlist entfernen">✕</button>' +
+                            "</div>"
+                        );
+                    })
+                    .join("");
+            }
+
+            document
+                .getElementById("listScroll")
+                .addEventListener("click", function (e) {
+                    var rmBtn = e.target.closest("[data-rm-track]");
+                    if (rmBtn) {
+                        e.stopPropagation();
+                        removeTrackAt(parseInt(rmBtn.dataset.rmTrack, 10));
+                        return;
+                    }
+                    var row = e.target.closest("[data-tl-idx]");
+                    if (row) {
+                        jumpTo(parseInt(row.dataset.tlIdx, 10));
+                    }
+                });
+
+            function removeTrackAt(trackIndex) {
+                if (
+                    !activeKey ||
+                    trackIndex < 0 ||
+                    trackIndex >= playlist.length
+                ) {
+                    return;
+                }
+                var removed = playlist[trackIndex];
+                var db = loadDB();
+                var pl = db[activeKey];
+                if (!pl) return;
+
+                if (trackIndex === idx) {
+                    stopSong();
+                }
+
+                playlist.splice(trackIndex, 1);
+                var dbIdx = pl.tracks.findIndex(function (t) {
+                    return t.vid === removed.vid;
+                });
+                if (dbIdx !== -1) {
+                    pl.tracks.splice(dbIdx, 1);
+                }
+                pl.trackCount = pl.tracks.length;
+                pl.savedAt = new Date().toISOString();
+                pl.hash = djb2(JSON.stringify(pl.tracks));
+                saveDB(db);
+
+                if (!playlist.length) {
+                    idx = 0;
+                } else if (trackIndex < idx) {
+                    idx--;
+                } else if (idx >= playlist.length) {
+                    idx = playlist.length - 1;
+                }
+
+                updateInfo();
+                renderTracklist();
+                renderPlManager();
+                if (lastSearchResults.length) renderSearchResults();
+                setStatus("🗑 \"" + removed.title + "\" entfernt", "");
+            }
+
+            function highlightTracklist() {
+                var items = document.querySelectorAll(".tl-item");
+                for (var i = 0; i < items.length; i++) {
+                    var isAct = i === idx;
+                    items[i].classList.toggle("active", isAct);
+                    var numEl = items[i].querySelector(".tl-idx");
+                    if (numEl) {
+                        numEl.textContent = isAct
+                            ? "▶"
+                            : (i + 1 < 10 ? "0" : "") + (i + 1);
+                    }
+                }
+                var a = document.getElementById("tli" + idx);
+                if (a) {
+                    a.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                }
+            }
+
+            // ── CSV & URL Helpers ──────────────────────────────────────
+            function parseCSV(line) {
+                var result = [],
+                    cur = "",
+                    inQ = false;
+                for (var i = 0; i < line.length; i++) {
+                    var ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && line[i + 1] === '"') {
+                            cur += '"';
+                            i++;
+                        } else {
+                            inQ = !inQ;
+                        }
+                    } else if (ch === "," && !inQ) {
+                        result.push(cur);
+                        cur = "";
+                    } else {
+                        cur += ch;
+                    }
+                }
+                result.push(cur);
+                return result;
+            }
+
+            function csvEscape(val) {
+                var s = String(val == null ? "" : val);
+                if (/[",\r\n]/.test(s)) {
+                    return '"' + s.replace(/"/g, '""') + '"';
+                }
+                return s;
+            }
+
+            function extractId(url) {
+                var trimmed = String(url || "").trim();
+                if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+                var m = trimmed.match(
+                    /(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/,
+                );
+                return m ? m[1] : null;
+            }
+
+            function escHtml(s) {
+                return String(s || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            // ── YouTube-Suche, URL-Eingabe & Track-Addition ────────────
+            function decodeHtmlEntities(str) {
+                var ta = document.createElement("textarea");
+                ta.innerHTML = String(str || "");
+                return ta.value;
+            }
+
+            function parseVideoMetadata(rawTitle, channelTitle) {
+                var decodedTitle = decodeHtmlEntities(rawTitle).trim();
+                var decodedChannel = decodeHtmlEntities(channelTitle).trim();
+
+                var cleaned = decodedTitle
+                    .replace(
+                        /[\(\[]\s*(?:official|lyrics?|audio|video|hd|4k|remastered|music\s*video|visualizer)[^\)\]]*[\)\]]/gi,
+                        "",
+                    )
+                    .replace(/[\(\[]\s*(?:19|20)\d{2}\s*[\)\]]/g, "")
+                    .replace(/\s{2,}/g, " ")
+                    .trim();
+
+                var title = cleaned;
+                var artist = decodedChannel
+                    .replace(/\s*-\s*Topic$/i, "")
+                    .replace(/VEVO$/i, "")
+                    .trim();
+
+                var dashMatch = cleaned.match(/^(.+?)\s[-–—]\s(.+)$/);
+                if (dashMatch && dashMatch[1].trim() && dashMatch[2].trim()) {
+                    artist = dashMatch[1].trim();
+                    title = dashMatch[2].trim();
+                }
+
+                return {
+                    title: title,
+                    artist: artist,
+                };
+            }
+
+            // ── API-Key Management ─────────────────────────────────────
+            function loadApiKey() {
+                try {
+                    return localStorage.getItem(API_KEY_STORAGE) || "";
+                } catch (e) {
+                    return "";
+                }
+            }
+
+            function renderApiKeyUI() {
+                var key = loadApiKey();
+                var savedRow = document.getElementById("apiKeySavedRow");
+                var editRow = document.getElementById("apiKeyEditRow");
+                if (key) {
+                    savedRow.style.display = "flex";
+                    editRow.style.display = "none";
+                } else {
+                    savedRow.style.display = "none";
+                    editRow.style.display = "block";
+                }
+            }
+
+            function saveApiKey() {
+                var input = document.getElementById("apiKeyInput");
+                var val = input.value.trim();
+                if (!val) {
+                    setSearchStatus("Bitte einen API-Key eingeben.", "err");
+                    input.focus();
+                    return;
+                }
+                try {
+                    localStorage.setItem(API_KEY_STORAGE, val);
+                } catch (e) {
+                    setSearchStatus(
+                        "API-Key konnte nicht gespeichert werden.",
+                        "err",
+                    );
+                    return;
+                }
+                input.value = "";
+                input.type = "password";
+                renderApiKeyUI();
+                setSearchStatus("🔑 API-Key lokal gespeichert.", "ok");
+            }
+
+            function editApiKey() {
+                document.getElementById("apiKeySavedRow").style.display =
+                    "none";
+                document.getElementById("apiKeyEditRow").style.display =
+                    "block";
+                var input = document.getElementById("apiKeyInput");
+                input.value = loadApiKey();
+                input.focus();
+            }
+
+            function clearApiKey() {
+                try {
+                    localStorage.removeItem(API_KEY_STORAGE);
+                } catch (e) {}
+                document.getElementById("apiKeyInput").value = "";
+                renderApiKeyUI();
+                setSearchStatus("API-Key entfernt.", "");
+            }
+
+            function toggleApiKeyVisibility() {
+                var input = document.getElementById("apiKeyInput");
+                var btn = document.getElementById("apiKeyVisBtn");
+                var show = input.type === "password";
+                input.type = show ? "text" : "password";
+                btn.textContent = show ? "🙈" : "👁";
+            }
+
+            function setSearchStatus(msg, type) {
+                var el = document.getElementById("searchStatus");
+                el.textContent = msg;
+                el.className = "feedback-line" + (type ? " " + type : "");
+            }
+
+            function setManualFeedback(msg, type) {
+                var el = document.getElementById("manualFeedback");
+                el.textContent = msg;
+                el.className = "feedback-line" + (type ? " " + type : "");
+            }
+
+            // ── YouTube Data API v3 Suche ──────────────────────────────
+            function searchYouTube(query) {
+                var q = String(query || "").trim();
+                if (!q) {
+                    setSearchStatus("Bitte einen Suchbegriff eingeben.", "err");
+                    return;
+                }
+                var apiKey = loadApiKey();
+                if (!apiKey) {
+                    setSearchStatus(
+                        "Bitte zuerst deinen YouTube API-Key speichern.",
+                        "err",
+                    );
+                    document.getElementById("apiKeyEditRow").style.display =
+                        "block";
+                    document.getElementById("apiKeySavedRow").style.display =
+                        "none";
+                    document.getElementById("apiKeyInput").focus();
+                    return;
+                }
+
+                var btn = document.getElementById("ytSearchBtn");
+                btn.disabled = true;
+                setSearchStatus("🔍 Suche läuft...", "");
+
+                var endpoint =
+                    "https://www.googleapis.com/youtube/v3/search" +
+                    "?part=snippet" +
+                    "&type=video" +
+                    "&videoEmbeddable=true" +
+                    "&videoCategoryId=10" +
+                    "&maxResults=8" +
+                    "&q=" +
+                    encodeURIComponent(q) +
+                    "&key=" +
+                    encodeURIComponent(apiKey);
+
+                fetch(endpoint)
+                    .then(function (res) {
+                        if (!res.ok) {
+                            if (res.status === 400) {
+                                throw new Error(
+                                    "Ungültiger API-Key – bitte prüfen.",
+                                );
+                            }
+                            if (res.status === 403) {
+                                throw new Error(
+                                    "Zugriff verweigert (API-Key Limit erreicht oder YouTube Data API v3 nicht aktiviert).",
+                                );
+                            }
+                            throw new Error("HTTP " + res.status);
+                        }
+                        return res.json();
+                    })
+                    .then(function (data) {
+                        var items = Array.isArray(data.items) ? data.items : [];
+                        lastSearchResults = items
+                            .filter(function (it) {
+                                return (
+                                    it.id && it.id.videoId && it.snippet
+                                );
+                            })
+                            .map(function (it) {
+                                var thumbs = it.snippet.thumbnails || {};
+                                var thumbObj =
+                                    thumbs.medium || thumbs.default || {};
+                                var thumbUrl =
+                                    typeof thumbObj.url === "string" &&
+                                    thumbObj.url.indexOf("https://") === 0
+                                        ? thumbObj.url
+                                        : "";
+                                return {
+                                    vid: it.id.videoId,
+                                    rawTitle: it.snippet.title || "",
+                                    channelTitle:
+                                        it.snippet.channelTitle || "",
+                                    thumb: thumbUrl,
+                                };
+                            });
+                        openSearchFormIdx = -1;
+                        renderSearchResults();
+                        if (!lastSearchResults.length) {
+                            setSearchStatus(
+                                "Keine passenden Musikvideos gefunden.",
+                                "",
+                            );
+                        } else {
+                            setSearchStatus(
+                                lastSearchResults.length + " Treffer gefunden.",
+                                "ok",
+                            );
+                        }
+                    })
+                    .catch(function (err) {
+                        setSearchStatus(
+                            "Suche fehlgeschlagen: " +
+                                (err && err.message
+                                    ? err.message
+                                    : "Netzwerkfehler"),
+                            "err",
+                        );
+                    })
+                    .finally(function () {
+                        btn.disabled = false;
+                    });
+            }
+
+            function renderSearchResults() {
+                var container = document.getElementById("searchResults");
+                if (!lastSearchResults.length) {
+                    container.innerHTML = "";
+                    return;
+                }
+
+                container.innerHTML = lastSearchResults
+                    .map(function (r, i) {
+                        var alreadyAdded = playlist.some(function (t) {
+                            return t.vid === r.vid;
+                        });
+                        var isOpen = i === openSearchFormIdx;
+                        var titleText = decodeHtmlEntities(r.rawTitle);
+                        var channelText = decodeHtmlEntities(r.channelTitle);
+
+                        var html =
+                            '<div class="sr-item" data-sr-idx="' +
+                            i +
+                            '">' +
+                            '<div class="sr-row">' +
+                            (r.thumb
+                                ? '<img class="sr-thumb" src="' +
+                                  escHtml(r.thumb) +
+                                  '" alt="" loading="lazy" />'
+                                : '<div class="sr-thumb"></div>') +
+                            '<div class="sr-meta">' +
+                            '<div class="sr-title">' +
+                            escHtml(titleText) +
+                            (alreadyAdded
+                                ? '<span class="sr-badge-added">✓ In Playlist</span>'
+                                : "") +
+                            "</div>" +
+                            '<div class="sr-channel">' +
+                            escHtml(channelText) +
+                            "</div>" +
+                            "</div>" +
+                            '<button type="button" class="btn-accent" data-sr-toggle="' +
+                            i +
+                            '">' +
+                            (isOpen ? "Schließen" : "+ Add") +
+                            "</button>" +
+                            "</div>";
+
+                        if (isOpen) {
+                            var meta = parseVideoMetadata(
+                                r.rawTitle,
+                                r.channelTitle,
+                            );
+                            html +=
+                                '<form class="sr-add-form" data-sr-form="' +
+                                i +
+                                '">' +
+                                "<div>" +
+                                '<label class="field-label">Titel</label>' +
+                                '<input type="text" class="text-input" name="title" value="' +
+                                escHtml(meta.title) +
+                                '" required />' +
+                                "</div>" +
+                                "<div>" +
+                                '<label class="field-label">Interpret</label>' +
+                                '<input type="text" class="text-input" name="artist" value="' +
+                                escHtml(meta.artist) +
+                                '" required />' +
+                                "</div>" +
+                                '<div class="sr-form-actions">' +
+                                '<button type="button" class="btn-cancel" data-sr-cancel="' +
+                                i +
+                                '">Abbrechen</button>' +
+                                '<button type="submit" class="btn-accent">Hinzufügen</button>' +
+                                "</div>" +
+                                "</form>";
+                        }
+
+                        html += "</div>";
+                        return html;
+                    })
+                    .join("");
+            }
+
+            document
+                .getElementById("searchResults")
+                .addEventListener("click", function (e) {
+                    var toggleBtn = e.target.closest("[data-sr-toggle]");
+                    if (toggleBtn) {
+                        var i = parseInt(toggleBtn.dataset.srToggle, 10);
+                        openSearchFormIdx = openSearchFormIdx === i ? -1 : i;
+                        renderSearchResults();
+                        return;
+                    }
+                    var cancelBtn = e.target.closest("[data-sr-cancel]");
+                    if (cancelBtn) {
+                        openSearchFormIdx = -1;
+                        renderSearchResults();
+                    }
+                });
+
+            document
+                .getElementById("searchResults")
+                .addEventListener("submit", function (e) {
+                    var form = e.target.closest("[data-sr-form]");
+                    if (!form) return;
+                    e.preventDefault();
+                    var i = parseInt(form.dataset.srForm, 10);
+                    var item = lastSearchResults[i];
+                    if (!item) return;
+
+                    var title = form.elements.title.value.trim();
+                    var artist = form.elements.artist.value.trim();
+                    if (!title || !artist) {
+                        setSearchStatus(
+                            "Bitte Titel und Interpret angeben.",
+                            "err",
+                        );
+                        return;
+                    }
+
+                    requestAddTrack(
+                        { title: title, artist: artist, vid: item.vid },
+                        function () {
+                            setSearchStatus(
+                                '✅ "' + title + '" hinzugefügt.',
+                                "ok",
+                            );
+                        },
+                    );
+                });
+
+            document
+                .getElementById("ytSearchForm")
+                .addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    searchYouTube(
+                        document.getElementById("ytSearchInput").value,
+                    );
+                });
+
+            // ── Manuelle URL-Eingabe ───────────────────────────────────
+            document
+                .getElementById("manualUrlForm")
+                .addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    var urlVal = document
+                        .getElementById("manualUrl")
+                        .value.trim();
+                    var title = document
+                        .getElementById("manualTitle")
+                        .value.trim();
+                    var artist = document
+                        .getElementById("manualArtist")
+                        .value.trim();
+
+                    var vid = extractId(urlVal);
+                    if (!vid) {
+                        setManualFeedback(
+                            "Ungültige YouTube-URL (z.B. youtube.com/watch?v=... oder youtu.be/...)",
+                            "err",
+                        );
+                        document.getElementById("manualUrl").focus();
+                        return;
+                    }
+                    if (!title || !artist) {
+                        setManualFeedback(
+                            "Bitte Titel und Interpret angeben.",
+                            "err",
+                        );
+                        return;
+                    }
+
+                    requestAddTrack(
+                        { title: title, artist: artist, vid: vid },
+                        function () {
+                            document.getElementById("manualUrlForm").reset();
+                            setManualFeedback("✅ Song hinzugefügt!", "ok");
+                        },
+                    );
+                });
+
+            function requestAddTrack(track, onSuccess) {
+                var db = loadDB();
+                if (activeKey && db[activeKey]) {
+                    appendTrackToPlaylist(activeKey, track, onSuccess);
+                } else {
+                    openNewPlaylistDialog({
+                        track: track,
+                        onSuccess: onSuccess,
+                    });
+                }
+            }
+
+            function appendTrackToPlaylist(key, track, onSuccess) {
+                var db = loadDB();
+                var pl = db[key];
+                if (!pl) return false;
+
+                var duplicate = (pl.tracks || []).some(function (t) {
+                    return t.vid === track.vid;
+                });
+                if (duplicate) {
+                    setStatus("Song ist bereits in dieser Playlist.", "");
+                    setSearchStatus(
+                        "Song ist bereits in dieser Playlist.",
+                        "err",
+                    );
+                    setManualFeedback(
+                        "Song ist bereits in dieser Playlist.",
+                        "err",
+                    );
+                    return false;
+                }
+
+                pl.tracks.push(track);
+                pl.trackCount = pl.tracks.length;
+                pl.savedAt = new Date().toISOString();
+                pl.hash = djb2(JSON.stringify(pl.tracks));
+
+                if (!saveDB(db)) return false;
+
+                if (key === activeKey) {
+                    playlist.push(track);
+                    if (playlist.length === 1) {
+                        idx = 0;
+                        updateInfo();
+                    } else {
+                        updateTransportState();
+                        document.getElementById("songNum").textContent =
+                            "Track " + (idx + 1) + " / " + playlist.length;
+                    }
+                    renderTracklist();
+                }
+
+                renderPlManager();
+                openSearchFormIdx = -1;
+                if (lastSearchResults.length) renderSearchResults();
+
+                setStatus(
+                    "✅ " +
+                        track.title +
+                        " hinzugefügt (" +
+                        pl.trackCount +
+                        " Tracks)",
+                    "",
+                );
+                if (typeof onSuccess === "function") onSuccess();
+                return true;
+            }
+
+            // ── Init ───────────────────────────────────────────────────
+            renderApiKeyUI();
+            renderPlManager();
+            updateStorageBar();
+            updateInfo();
+            renderTracklist();
+        </script>
+    </body>
+</html>
