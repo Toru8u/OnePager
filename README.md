@@ -11,12 +11,15 @@ OnePager brings together practical HTML-based utilities in one repository. These
 | :--- | :--- |
 | [DayTracker](DayTracker/index.html) | Interaktiver Tracker für tägliche Gewohnheiten mit lokaler Speicherung |
 | [Font-Generator](font-generator.html) | Wandelt Text in stylische Unicode-Schriftarten für Web und Social Media |
-| [Timetracks](timetracks.html) | Musik-Quizspiel (v3.1) mit integrierter YouTube-Wiedergabe |
+| [Timetracks](timetracks.html) | Musik-Quizspiel mit integrierter YouTube-Wiedergabe |
+| [Timetracks2](timetracks_v2.html) | Musik-Quizspiel (v2) mit integrierter YouTube-Wiedergabe |
 | [Image Strip Cutter](image-strip-cutter.html) | Schneidet und exportiert Bildstreifen oder Spritesheets in Einzelbilder |
 | [One Word](oneword.html) | Digitale Browser-Edition des kooperativen Wort- und Partyspiels |
 | [KreditKompass](KreditKompass.html) | Intelligenter Kreditrechner zur Berechnung von Tilgung, Zinsen und Raten |
 | [Minecraft Server Status](minecraft-info.html) | Live-Status-Scanner für Minecraft-Server mit Spieleranzeige, Ping und MOTD |
 | [YouTube Player](youtube-player.html) | Minimalistischer, ablenkungsfreier YouTube-Player mit Dark/Light-Theme |
+| [Music Player](music-player.html) | YouTube-basierter Musik-Player mit Playlists, Warteschlange und integrierter Suche |
+| [Uhrzeit](uhrzeit.html) | Moderne Digital- und Analoguhr mit Weltzeituhr, Farbpaletten und Dark/Light-Mode |
 
 
 # ✨ Features
