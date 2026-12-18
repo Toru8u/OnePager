@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulp Dice Roller — Unofficial Companion (compatible with Outgunned Adventure)</title>
+  <style>
+    /* ==========================================================================
+       PULP ADVENTURE THEME & DESIGN TOKENS
+       ========================================================================== */
+    :root {
+      --bg-deep: #171311;
+      --bg-panel: #231d19;
+      --bg-panel-elevated: #2d2520;
+      --bg-inset: #120e0c;
+      --border-subtle: #3d322a;
+      --border-brass: #8c6a2e;
+      --accent-brass: #d4a24c;
+      --accent-brass-bright: #ecc06c;
+      --accent-crimson: #c93b3b;
+      --accent-crimson-dark: #8c2323;
+      --accent-emerald: #2f8f5b;
+      --accent-emerald-bright: #46b879;
+      --accent-sky: #3b82b6;
+      --text-main: #f3e9d8;
+      --text-muted: #b5a48e;
+      --text-dim: #7d6e5d;
+      --parchment: #f4e7ce;
+      --parchment-edge: #d7c39d;
+      --ink-brown: #6b3b0b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow-die: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(212, 162, 76, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(201, 59, 59, 0.06), transparent 45%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 16px 12px 48px;
+    }
+
+    .app-container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       HEADER & NAVIGATION
+       ========================================================================== */
+    .app-header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-top: 12px;
+    }
+
+    .app-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-brass);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .app-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .app-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-inset);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+
+    .nav-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 11px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(180deg, #342a22 0%, #261e18 100%);
+      color: var(--accent-brass-bright);
+      border-color: var(--border-brass);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       CARDS & TOOLBARS
+       ========================================================================== */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      background: var(--bg-inset);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--border-brass);
+      color: var(--text-main);
+    }
+
+    .toggle-btn.active {
+      background: rgba(212, 162, 76, 0.16);
+      border-color: var(--accent-brass);
+      color: var(--accent-brass-bright);
+    }
+
+    .section-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       DICE POOL SELECTOR & PRIMARY ROLL BUTTON
+       ========================================================================== */
+    .pool-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .pool-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .pool-btn {
+      appearance: none;
+      background: var(--bg-inset);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pool-btn:hover {
+      border-color: var(--border-brass);
+    }
+
+    .pool-btn.selected {
+      background: linear-gradient(180deg, var(--accent-brass) 0%, #a57728 100%);
+      color: #171311;
+      border-color: var(--accent-brass-bright);
+      box-shadow: 0 0 12px rgba(212, 162, 76, 0.35);
+    }
+
+    .btn-primary {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--accent-brass-bright);
+      background: linear-gradient(180deg, #deb05a 0%, #b5822b 100%);
+      color: #171311;
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(212, 162, 76, 0.25);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    /* ==========================================================================
+       PHASE TRAIL & BANNERS
+       ========================================================================== */
+    .phase-trail {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .phase-chip {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .phase-chip.current {
+      border-color: var(--accent-brass);
+      color: var(--accent-brass-bright);
+      background: rgba(212, 162, 76, 0.12);
+    }
+
+    .phase-chip.failed {
+      border-color: var(--accent-crimson);
+      color: #ff8a8a;
+      background: rgba(201, 59, 59, 0.16);
+    }
+
+    .phase-arrow {
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .alert-banner {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-snake {
+      background: rgba(212, 162, 76, 0.12);
+      border: 1px solid var(--border-brass);
+      color: var(--accent-brass-bright);
+    }
+
+    .banner-fail {
+      background: rgba(201, 59, 59, 0.18);
+      border: 1px solid var(--accent-crimson);
+      color: #ff9c9c;
+    }
+
+    .banner-success {
+      background: rgba(47, 143, 91, 0.16);
+      border: 1px solid var(--accent-emerald);
+      color: #8ee5b3;
+    }
+
+    /* ==========================================================================
+       DICE TRAY & DIE FACES
+       ========================================================================== */
+    .tray-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-dim);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .tray-section {
+      margin-bottom: 16px;
+    }
+
+    .matched-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .match-group {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-brass);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .match-group.lost {
+      background: rgba(201, 59, 59, 0.1);
+      border-color: var(--accent-crimson);
+      opacity: 0.85;
+    }
+
+    .match-group.lost .die-face {
+      filter: grayscale(0.4) opacity(0.65);
+    }
+
+    .match-group.lost .tier-badge {
+      background: var(--accent-crimson);
+      color: #fff;
+      text-decoration: line-through;
+    }
+
+    .dice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .tier-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .tier-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-brass);
+      color: #171311;
+    }
+
+    .tier-badge.tier-3 { background: #e07a38; color: #fff; }
+    .tier-badge.tier-4 { background: #c93b3b; color: #fff; }
+    .tier-badge.tier-5 { background: #8e3bc9; color: #fff; }
+    .tier-badge.tier-6 { background: linear-gradient(90deg, #f5c84c, #ff6b6b); color: #171311; }
+
+    .lost-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #ff8a8a;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Individual Die Face */
+    .die-face {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #fbf2e1 0%, var(--parchment) 65%, var(--parchment-edge) 100%);
+      border: 2px solid #c5ad82;
+      box-shadow: var(--shadow-die);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-brown);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+
+    .die-face.rolling {
+      animation: diePop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes diePop {
+      0% { transform: scale(0.75) rotate(-10deg); opacity: 0.5; }
+      65% { transform: scale(1.06) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .die-face svg {
+      width: 44px;
+      height: 44px;
+      display: block;
+    }
+
+    .die-face.snake-eye {
+      border-color: var(--accent-crimson);
+      box-shadow: 0 0 0 2px rgba(201, 59, 59, 0.35), var(--shadow-die);
+    }
+
+    .die-num-badge {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 0.68rem;
+      font-weight: 900;
+      line-height: 1;
+      color: currentColor;
+      opacity: 0.85;
+      display: none;
+    }
+
+    .show-numbers .die-num-badge {
+      display: block;
+    }
+
+    .snake-tag {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-crimson);
+      color: #fff;
+      font-size: 0.54rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Color-Coded Mode Palette */
+    .color-coded .die-face[data-val="1"] { color: #b82929; } /* Compass Rose: Crimson */
+    .color-coded .die-face[data-val="2"] { color: #8c4a12; } /* Explorer Hat: Saddle Brown */
+    .color-coded .die-face[data-val="3"] { color: #b8820a; } /* Relic Cup: Deep Gold */
+    .color-coded .die-face[data-val="4"] { color: #1f7a4c; } /* Serpent: Jungle Emerald */
+    .color-coded .die-face[data-val="5"] { color: #1d5fa3; } /* Beetle: Lapis Blue */
+    .color-coded .die-face[data-val="6"] { color: #6d2899; } /* Relic Skull: Mystic Purple */
+
+    /* ==========================================================================
+       PHASE ACTION BUTTONS (RE-ROLL, FREE RE-ROLL, ALL-IN)
+       ========================================================================== */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 540px) {
+      .actions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .action-btn {
+      appearance: none;
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.16s ease;
+    }
+
+    .action-btn small {
+      font-size: 0.68rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.7);
+    }
+
+    .btn-reroll {
+      background: linear-gradient(180deg, #3a4f66 0%, #273748 100%);
+      border-color: #5b7a9c;
+      color: #eef6ff;
+    }
+
+    .btn-free {
+      background: linear-gradient(180deg, #2b6e49 0%, #1e4f34 100%);
+      border-color: #46a871;
+      color: #ebfff4;
+    }
+
+    .btn-allin {
+      background: linear-gradient(180deg, #b83232 0%, #821d1d 100%);
+      border-color: #e35d5d;
+      color: #fff2f2;
+    }
+
+    .action-btn:not(:disabled):hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       LEGEND STRIP
+       ========================================================================== */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .legend-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .legend-item {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-icon {
+      width: 24px;
+      height: 24px;
+      background: var(--parchment);
+      color: var(--ink-brown);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+    }
+
+    .color-coded .legend-icon[data-val="1"] { color: #b82929; }
+    .color-coded .legend-icon[data-val="2"] { color: #8c4a12; }
+    .color-coded .legend-icon[data-val="3"] { color: #b8820a; }
+    .color-coded .legend-icon[data-val="4"] { color: #1f7a4c; }
+    .color-coded .legend-icon[data-val="5"] { color: #1d5fa3; }
+    .color-coded .legend-icon[data-val="6"] { color: #6d2899; }
+
+    /* ==========================================================================
+       REVOLVER ROULETTE MODULE
+       ========================================================================== */
+    .roulette-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .cylinder-wrap {
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cylinder-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      transition: transform 0.85s cubic-bezier(0.18, 0.89, 0.32, 1.15);
+    }
+
+    .bullet-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+
+    .step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-brass);
+      background: var(--bg-panel-elevated);
+      color: var(--accent-brass-bright);
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .bullet-readout {
+      min-width: 110px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .roulette-result {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .roulette-result.bang {
+      background: rgba(201, 59, 59, 0.2);
+      border-color: var(--accent-crimson);
+      color: #ff9c9c;
+    }
+
+    .roulette-result.click {
+      background: rgba(47, 143, 91, 0.18);
+      border-color: var(--accent-emerald);
+      color: #93ebba;
+    }
+
+    .roulette-headline {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ==========================================================================
+       FATE COIN MODULE
+       ========================================================================== */
+    .coin-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .coin-stage {
+      perspective: 900px;
+      width: 160px;
+      height: 160px;
+      cursor: pointer;
+    }
+
+    .coin-body {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .coin-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 5px solid #966d24;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .coin-heads {
+      background: radial-gradient(circle at 30% 30%, #fae094 0%, #d4a24c 58%, #8f641c 100%);
+      color: #3d2204;
+    }
+
+    .coin-tails {
+      background: radial-gradient(circle at 30% 30%, #73655a 0%, #3b322c 60%, #1c1613 100%);
+      color: #e6c178;
+      transform: rotateY(180deg);
+      border-color: #6b5332;
+    }
+
+    .coin-face svg {
+      width: 74px;
+      height: 74px;
+    }
+
+    .coin-face span {
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .coin-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-pill strong {
+      color: var(--accent-brass-bright);
+    }
+
+    /* ==========================================================================
+       COLLAPSIBLE ROLL HISTORY LOG & FOOTER
+       ========================================================================== */
+    details.history-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    details.history-card summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-brass);
+    }
+
+    details.history-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .history-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-time {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-family: monospace;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent-crimson);
+      color: #ff9c9c;
+    }
+
+    .app-footer {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" id="app-root">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="app-kicker">Action Pool Engine</div>
+      <h1 class="app-title">Pulp Dice Roller</h1>
+      <p class="app-subtitle">Unofficial Dice Roller (compatible with Outgunned Adventure)</p>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="nav-tabs" role="tablist" aria-label="Dice Roller Modules">
+      <button class="nav-tab active" data-tab="action" role="tab" aria-selected="true">Action Roll</button>
+      <button class="nav-tab" data-tab="roulette" role="tab" aria-selected="false">Revolver Roulette</button>
+      <button class="nav-tab" data-tab="coin" role="tab" aria-selected="false">Fate Coin</button>
+    </nav>
+
+    <!-- ====================================================================
+         TAB 1: ACTION ROLL (ACTION POOL ENGINE)
+         ==================================================================== -->
+    <section id="tab-action" class="tab-panel active">
+      <div class="card">
+        <!-- Display Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button id="toggle-color" class="toggle-btn" type="button" title="Switch between Authentic Brown and Color-Coded symbols">
+              Palette: Authentic
+            </button>
+            <button id="toggle-numbers" class="toggle-btn" type="button" title="Show or hide numeric values 1-6 on dice">
+              Numbers: Off
+            </button>
+            <button id="toggle-faces" class="toggle-btn" type="button" title="Switch between Pulp Icons and Classic Pips">
+              Faces: Pulp Icons
+            </button>
+          </div>
+          <div class="toolbar-group">
+            <span style="font-size:0.75rem; color:var(--text-dim); font-weight:700;">Pool: <strong id="pool-indicator" style="color:var(--accent-brass-bright);">5</strong>d6</span>
+          </div>
+        </div>
+
+        <!-- Dice Pool Selector (2 to 9) -->
+        <div class="section-label">
+          <span>Select Dice Pool (2–9)</span>
+        </div>
+        <div class="pool-grid" id="pool-selector"></div>
+
+        <button id="btn-roll" class="btn-primary" type="button">Roll 5 Adventure Dice</button>
+
+        <!-- Compact Symbol Legend -->
+        <div class="legend-grid" id="symbol-legend"></div>
+      </div>
+
+      <!-- Active Roll Tray -->
+      <div class="card" id="tray-card">
+        <div id="phase-trail" class="phase-trail" style="display:none;"></div>
+        <div id="status-banners"></div>
+        <div id="dice-tray">
+          <div class="tray-empty">
+            Choose your dice pool above and hit <strong>Roll Adventure Dice</strong> to begin.
+          </div>
+        </div>
+
+        <!-- Phase Actions -->
+        <div class="actions-grid">
+          <button id="btn-reroll" class="action-btn btn-reroll" type="button" disabled>
+            <span>Re-roll</span>
+            <small>Risk 1 success</small>
+          </button>
+          <button id="btn-free-reroll" class="action-btn btn-free" type="button" disabled>
+            <span>Free Re-roll</span>
+            <small>Feat / No penalty</small>
+          </button>
+          <button id="btn-all-in" class="action-btn btn-allin" type="button" disabled>
+            <span>All-In!</span>
+            <small>Risk ALL successes</small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 2: REVOLVER ROULETTE
+         ==================================================================== -->
+    <section id="tab-roulette" class="tab-panel">
+      <div class="card">
+        <div class="roulette-layout">
+          <div>
+            <div class="app-kicker" style="margin-bottom:2px;">1d6 Survival Check</div>
+            <h2 style="font-family:var(--font-serif); font-size:1.35rem;">Revolver Roulette</h2>
+          </div>
+
+          <!-- Interactive 6-Chamber Revolver Cylinder -->
+          <div class="cylinder-wrap">
+            <svg id="cylinder-svg" class="cylinder-svg" viewBox="0 0 200 200" aria-label="6-Chamber Revolver Cylinder">
+              <!-- Outer Steel Cylinder -->
+              <circle cx="100" cy="100" r="92" fill="#2e2926" stroke="#8c6a2e" stroke-width="5" />
+              <circle cx="100" cy="100" r="82" fill="#211d1a" stroke="#473e38" stroke-width="2" />
+              <!-- Flutes -->
+              <circle cx="100" cy="100" r="20" fill="#171311" stroke="#8c6a2e" stroke-width="3" />
+              <circle cx="100" cy="100" r="8" fill="#d4a24c" />
+              <!-- 6 Chambers dynamically styled by JS -->
+              <g id="cylinder-chambers"></g>
+            </svg>
+          </div>
+
+          <!-- Bullet Selector -->
+          <div class="bullet-controls">
+            <button id="btn-bullet-minus" class="step-btn" type="button" aria-label="Remove bullet">−</button>
+            <div class="bullet-readout"><span id="bullet-count">1</span> / 6 Bullets</div>
+            <button id="btn-bullet-plus" class="step-btn" type="button" aria-label="Add bullet">+</button>
+          </div>
+
+          <button id="btn-pull-trigger" class="btn-primary" type="button" style="max-width:340px;">
+            Pull the Trigger (Roll 1d6)
+          </button>
+
+          <div id="roulette-result" class="roulette-result">
+            <span style="color:var(--text-dim); font-size:0.86rem;">
+              Roll higher than your loaded bullets to survive.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 3: FATE COIN
+         ==================================================================== -->
+    <section id="tab-coin" class="tab-panel">
+      <div class="card">
+        <div class="coin-layout">
+          <div>
+            <div class="app-kicker" style="margin-bottom:2px;">50 / 50 Fate Toss</div>
+            <h2 style="font-family:var(--font-serif); font-size:1.35rem;">Fate Coin</h2>
+          </div>
+
+          <div class="coin-stage" id="coin-stage" title="Tap to flip the Fate Coin">
+            <div class="coin-body" id="coin-body">
+              <div class="coin-face coin-heads" id="coin-face-heads"></div>
+              <div class="coin-face coin-tails" id="coin-face-tails"></div>
+            </div>
+          </div>
+
+          <div id="coin-result-text" style="font-family:var(--font-serif); font-size:1.15rem; font-weight:800; color:var(--accent-brass-bright); min-height:28px;">
+            Tap the coin or button to flip
+          </div>
+
+          <button id="btn-flip-coin" class="btn-primary" type="button" style="max-width:300px;">
+            Flip Fate Coin
+          </button>
+
+          <div class="coin-stats">
+            <div class="stat-pill">Fortune (Heads): <strong id="stat-heads">0</strong></div>
+            <div class="stat-pill">Peril (Tails): <strong id="stat-tails">0</strong></div>
+            <button id="btn-reset-coin" class="btn-ghost" type="button">Reset Tally</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         COLLAPSIBLE ROLL HISTORY LOG (LAST 15 ROLLS)
+         ==================================================================== -->
+    <details class="history-card" id="history-details">
+      <summary>
+        <span>Recent Roll History (<span id="history-count">0</span>)</span>
+        <span style="font-size:0.72rem; color:var(--text-muted);">Tap to toggle ▾</span>
+      </summary>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <button id="btn-clear-history" class="btn-ghost" type="button">Clear History</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <div style="color:var(--text-dim); font-size:0.8rem; text-align:center; padding:12px;">
+          No rolls recorded yet.
+        </div>
+      </div>
+    </details>
+
+    <!-- FAN DISCLAIMER FOOTER -->
+    <footer class="app-footer">
+      Unofficial, non-commercial fan-made utility compatible with Outgunned Adventure. Not affiliated with, endorsed, or sponsored by Two Little Mice. Outgunned, Outgunned Adventure, and all related names and trademarks belong to their respective owners.
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (ACTION POOL ENGINE + MODULES)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. ORIGINAL MINIMALIST LINE-ART PULP ICONS & CLASSIC D6 PIPS
+         ---------------------------------------------------------------------- */
+      const SYMBOL_META = {
+        1: { name: 'Compass Rose', short: '1 · Compass Rose' },
+        2: { name: 'Explorer Hat', short: '2 · Explorer Hat' },
+        3: { name: 'Relic Cup', short: '3 · Relic Cup' },
+        4: { name: 'Serpent', short: '4 · Serpent' },
+        5: { name: 'Beetle', short: '5 · Beetle' },
+        6: { name: 'Relic Skull', short: '6 · Relic Skull' }
+      };
+
+      function getPulpIconSVG(val) {
+        switch (val) {
+          case 1:
+            // Compass Rose: thin circular dial + 4-point nautical star + center dot
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Compass Rose (1)">
+                <circle cx="50" cy="50" r="36" />
+                <path d="M50 18 L57 43 L82 50 L57 57 L50 82 L43 57 L18 50 L43 43 Z" />
+                <circle cx="50" cy="50" r="4" fill="currentColor" stroke="none" />
+              </svg>`;
+          case 2:
+            // Explorer Hat: minimalist line-art wide-brimmed adventure hat
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Explorer Hat (2)">
+                <path d="M12 63 C30 74 70 74 88 63" />
+                <path d="M27 62 L35 30 C41 25 47 28 50 32 C53 28 59 25 65 30 L73 62" />
+                <path d="M30 52 C42 56 58 56 70 52" />
+              </svg>`;
+          case 3:
+            // Relic Cup: minimalist line-art goblet
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Relic Cup (3)">
+                <path d="M28 20 H72 V38 C72 52 62 60 50 60 C38 60 28 52 28 38 Z" />
+                <line x1="28" y1="32" x2="72" y2="32" />
+                <line x1="50" y1="60" x2="50" y2="82" />
+                <line x1="34" y1="82" x2="66" y2="82" />
+              </svg>`;
+          case 4:
+            // Serpent: minimalist line-art coiled snake with forked tongue
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Serpent (4)">
+                <path d="M22 76 C22 62 72 68 72 54 C72 42 28 46 28 33 C28 22 46 18 62 22 L72 25" />
+                <circle cx="62" cy="21" r="2.5" fill="currentColor" stroke="none" />
+                <path d="M72 25 L84 20 M72 25 L83 31" />
+              </svg>`;
+          case 5:
+            // Beetle: minimalist geometric line-art beetle
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Beetle (5)">
+                <ellipse cx="50" cy="56" rx="19" ry="26" />
+                <line x1="50" y1="32" x2="50" y2="82" />
+                <path d="M39 32 C39 22 61 22 61 32" />
+                <path d="M43 23 L36 14 M57 23 L64 14" />
+                <path d="M32 42 L18 35 M30 56 L15 56 M34 70 L20 79" />
+                <path d="M68 42 L82 35 M70 56 L85 56 M66 70 L80 79" />
+              </svg>`;
+          case 6:
+            // Relic Skull: minimalist line-art skull
+            return `
+              <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-label="Relic Skull (6)">
+                <path d="M50 16 C28 16 18 31 18 49 C18 60 24 68 33 72 V84 H67 V72 C76 68 82 60 82 49 C82 31 72 16 50 16 Z" />
+                <circle cx="37" cy="49" r="7" />
+                <circle cx="63" cy="49" r="7" />
+                <path d="M50 57 L45 66 H55 Z" />
+                <line x1="44" y1="76" x2="44" y2="84" />
+                <line x1="56" y1="76" x2="56" y2="84" />
+              </svg>`;
+          default:
+            return '';
+        }
+      }
+
+      const PIP_COORDS = {
+        1: [[50, 50]],
+        2: [[28, 28], [72, 72]],
+        3: [[28, 28], [50, 50], [72, 72]],
+        4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+        5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+        6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+      };
+
+      function getPipsSVG(val) {
+        const coords = PIP_COORDS[val] || [];
+        const dots = coords
+          .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="9.5" fill="currentColor" />`)
+          .join('');
+        return `<svg viewBox="0 0 100 100" aria-label="Die ${val}">${dots}</svg>`;
+      }
+
+      function getDieFaceSVG(val) {
+        return state.faceMode === 'pips' ? getPipsSVG(val) : getPulpIconSVG(val);
+      }
+
+      /* ----------------------------------------------------------------------
+         2. ACTION POOL ENGINE (PURE FUNCTIONAL STATE TRANSITIONS)
+         ---------------------------------------------------------------------- */
+      const PHASES = Object.freeze({
+        INITIAL: 'initial',
+        REROLL: 'reroll',
+        FREE_REROLL: 'free_reroll',
+        ALL_IN: 'all_in'
+      });
+
+      const PHASE_LABELS = {
+        [PHASES.INITIAL]: 'Initial Roll',
+        [PHASES.REROLL]: 'Re-roll',
+        [PHASES.FREE_REROLL]: 'Free Re-roll',
+        [PHASES.ALL_IN]: 'All-In'
+      };
+
+      const TIER_NAMES = {
+        2: 'Basic Success',
+        3: 'Critical Success',
+        4: 'Extreme Success',
+        5: 'Impossible Success',
+        6: 'Jackpot!'
+      };
+
+      function getTierName(count) {
+        return count >= 6 ? 'Jackpot!' : (TIER_NAMES[count] || `${count} of a Kind`);
+      }
+
+      function rollD6(count) {
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          out.push(Math.floor(Math.random() * 6) + 1);
+        }
+        return out;
+      }
+
+      function evaluatePool(dice) {
+        const sorted = [...dice].sort((a, b) => a - b);
+        const counts = new Map();
+        for (const die of sorted) {
+          counts.set(die, (counts.get(die) || 0) + 1);
+        }
+
+        const groups = [];
+        const unmatched = [];
+        let matchedCount = 0;
+
+        for (let val = 1; val <= 6; val++) {
+          const count = counts.get(val) || 0;
+          if (count >= 2) {
+            groups.push({ size: count, value: val });
+            matchedCount += count;
+          } else if (count === 1) {
+            unmatched.push(val);
+          }
+        }
+
+        groups.sort((a, b) => (b.size - a.size) || (a.value - b.value));
+
+        return {
+          dice: sorted,
+          groups,
+          unmatched,
+          matchedCount,
+          snakeEyes: counts.get(1) || 0
+        };
+      }
+
+      function cloneEval(poolEval) {
+        return {
+          dice: [...poolEval.dice],
+          groups: poolEval.groups.map((g) => ({ ...g })),
+          unmatched: [...poolEval.unmatched],
+          matchedCount: poolEval.matchedCount,
+          snakeEyes: poolEval.snakeEyes
+        };
+      }
+
+      function getLockedDice(step) {
+        const locked = [];
+        for (const group of step.eval.groups) {
+          for (let i = 0; i < group.size; i++) {
+            locked.push(group.value);
+          }
+        }
+        return locked;
+      }
+
+      function createRollSession(poolSize, initialDice = null) {
+        const dice = initialDice || rollD6(poolSize);
+        return {
+          id: Date.now() + Math.random(),
+          poolSize,
+          steps: [
+            {
+              phase: PHASES.INITIAL,
+              eval: evaluatePool(dice),
+              lostGroups: [],
+              failed: false
+            }
+          ]
+        };
+      }
+
+      function getCurrentStep(session) {
+        if (!session || session.steps.length === 0) return null;
+        return session.steps[session.steps.length - 1];
+      }
+
+      function canReroll(session) {
+        if (!session || session.steps.length !== 1) return false;
+        const last = session.steps[0];
+        return last.eval.unmatched.length > 0 && last.eval.groups.length > 0;
+      }
+
+      function canFreeReroll(session) {
+        if (!session || session.steps.length !== 1) return false;
+        const last = session.steps[0];
+        return last.eval.unmatched.length > 0;
+      }
+
+      function canAllIn(session) {
+        if (!session || session.steps.length !== 2) return false;
+        const initial = session.steps[0];
+        const last = session.steps[1];
+        return (
+          !last.failed &&
+          last.eval.matchedCount > initial.eval.matchedCount &&
+          last.eval.unmatched.length > 0
+        );
+      }
+
+      function performReroll(session, rolledDice = null) {
+        if (!canReroll(session)) return null;
+        const last = getCurrentStep(session);
+        const fresh = rolledDice || rollD6(last.eval.unmatched.length);
+        const nextEval = evaluatePool(getLockedDice(last).concat(fresh));
+        const lostGroups = [];
+        let failed = false;
+
+        if (nextEval.matchedCount <= last.eval.matchedCount && nextEval.groups.length > 0) {
+          failed = true;
+          let lowestIdx = 0;
+          for (let i = 1; i < nextEval.groups.length; i++) {
+            const cur = nextEval.groups[i];
+            const best = nextEval.groups[lowestIdx];
+            if (cur.size < best.size || (cur.size === best.size && cur.value < best.value)) {
+              lowestIdx = i;
+            }
+          }
+          const [removed] = nextEval.groups.splice(lowestIdx, 1);
+          nextEval.matchedCount -= removed.size;
+          lostGroups.push(removed);
+        }
+
+        const step = { phase: PHASES.REROLL, eval: nextEval, lostGroups, failed };
+        session.steps.push(step);
+        return step;
+      }
+
+      function performFreeReroll(session, rolledDice = null) {
+        if (!canFreeReroll(session)) return null;
+        const last = getCurrentStep(session);
+        const fresh = rolledDice || rollD6(last.eval.unmatched.length);
+        const nextEval = evaluatePool(getLockedDice(last).concat(fresh));
+        const step = { phase: PHASES.FREE_REROLL, eval: nextEval, lostGroups: [], failed: false };
+        session.steps.push(step);
+        return step;
+      }
+
+      function performAllIn(session, rolledDice = null) {
+        if (!canAllIn(session)) return null;
+        const last = getCurrentStep(session);
+        const fresh = rolledDice || rollD6(last.eval.unmatched.length);
+        const nextEval = evaluatePool(getLockedDice(last).concat(fresh));
+        let lostGroups = [];
+        let failed = false;
+
+        if (nextEval.matchedCount <= last.eval.matchedCount) {
+          failed = true;
+          lostGroups = nextEval.groups.splice(0, nextEval.groups.length);
+          nextEval.matchedCount = 0;
+        }
+
+        const step = { phase: PHASES.ALL_IN, eval: nextEval, lostGroups, failed };
+        session.steps.push(step);
+        return step;
+      }
+
+      /* ----------------------------------------------------------------------
+         3. APPLICATION STATE & DOM REFERENCES
+         ---------------------------------------------------------------------- */
+      const state = {
+        poolSize: 5,
+        colorCoded: false,
+        showNumbers: false,
+        faceMode: 'icons',
+        currentSession: null,
+        historyLog: [],
+        bullets: 1,
+        cylinderAngle: 0,
+        coinAngle: 0,
+        coinHeads: 0,
+        coinTails: 0,
+        coinFlipping: false
+      };
+
+      const el = {
+        appRoot: document.getElementById('app-root'),
+        poolSelector: document.getElementById('pool-selector'),
+        poolIndicator: document.getElementById('pool-indicator'),
+        btnRoll: document.getElementById('btn-roll'),
+        toggleColor: document.getElementById('toggle-color'),
+        toggleNumbers: document.getElementById('toggle-numbers'),
+        toggleFaces: document.getElementById('toggle-faces'),
+        symbolLegend: document.getElementById('symbol-legend'),
+        phaseTrail: document.getElementById('phase-trail'),
+        statusBanners: document.getElementById('status-banners'),
+        diceTray: document.getElementById('dice-tray'),
+        btnReroll: document.getElementById('btn-reroll'),
+        btnFreeReroll: document.getElementById('btn-free-reroll'),
+        btnAllIn: document.getElementById('btn-all-in'),
+        historyList: document.getElementById('history-list'),
+        historyCount: document.getElementById('history-count'),
+        btnClearHistory: document.getElementById('btn-clear-history'),
+        // Roulette
+        cylinderSvg: document.getElementById('cylinder-svg'),
+        cylinderChambers: document.getElementById('cylinder-chambers'),
+        bulletCount: document.getElementById('bullet-count'),
+        btnBulletMinus: document.getElementById('btn-bullet-minus'),
+        btnBulletPlus: document.getElementById('btn-bullet-plus'),
+        btnPullTrigger: document.getElementById('btn-pull-trigger'),
+        rouletteResult: document.getElementById('roulette-result'),
+        // Coin
+        coinStage: document.getElementById('coin-stage'),
+        coinBody: document.getElementById('coin-body'),
+        coinHeadsFace: document.getElementById('coin-face-heads'),
+        coinTailsFace: document.getElementById('coin-face-tails'),
+        coinResultText: document.getElementById('coin-result-text'),
+        btnFlipCoin: document.getElementById('btn-flip-coin'),
+        statHeads: document.getElementById('stat-heads'),
+        statTails: document.getElementById('stat-tails'),
+        btnResetCoin: document.getElementById('btn-reset-coin')
+      };
+
+      /* ----------------------------------------------------------------------
+         4. UI INITIALIZATION & NAVIGATION
+         ---------------------------------------------------------------------- */
+      function initTabs() {
+        const tabs = document.querySelectorAll('.nav-tab');
+        const panels = document.querySelectorAll('.tab-panel');
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.tab;
+            tabs.forEach((t) => {
+              const active = t === tab;
+              t.classList.toggle('active', active);
+              t.setAttribute('aria-selected', String(active));
+            });
+            panels.forEach((p) => {
+              p.classList.toggle('active', p.id === `tab-${target}`);
+            });
+          });
+        });
+      }
+
+      function initPoolSelector() {
+        el.poolSelector.innerHTML = '';
+        for (let n = 2; n <= 9; n++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pool-btn' + (n === state.poolSize ? ' selected' : '');
+          btn.textContent = String(n);
+          btn.addEventListener('click', () => {
+            state.poolSize = n;
+            el.poolIndicator.textContent = String(n);
+            el.btnRoll.textContent = `Roll ${n} Adventure Dice`;
+            el.poolSelector.querySelectorAll('.pool-btn').forEach((b) => {
+              b.classList.toggle('selected', Number(b.textContent) === n);
+            });
+          });
+          el.poolSelector.appendChild(btn);
+        }
+      }
+
+      function renderLegend() {
+        el.symbolLegend.innerHTML = '';
+        for (let v = 1; v <= 6; v++) {
+          const item = document.createElement('div');
+          item.className = 'legend-item';
+          item.innerHTML = `
+            <div class="legend-icon" data-val="${v}">${getDieFaceSVG(v)}</div>
+            <span>${SYMBOL_META[v].short}</span>
+          `;
+          el.symbolLegend.appendChild(item);
+        }
+      }
+
+      function initToggles() {
+        el.toggleColor.addEventListener('click', () => {
+          state.colorCoded = !state.colorCoded;
+          el.appRoot.classList.toggle('color-coded', state.colorCoded);
+          el.toggleColor.classList.toggle('active', state.colorCoded);
+          el.toggleColor.textContent = state.colorCoded ? 'Palette: Color-Coded' : 'Palette: Authentic';
+        });
+
+        el.toggleNumbers.addEventListener('click', () => {
+          state.showNumbers = !state.showNumbers;
+          el.appRoot.classList.toggle('show-numbers', state.showNumbers);
+          el.toggleNumbers.classList.toggle('active', state.showNumbers);
+          el.toggleNumbers.textContent = state.showNumbers ? 'Numbers: On' : 'Numbers: Off';
+        });
+
+        el.toggleFaces.addEventListener('click', () => {
+          state.faceMode = state.faceMode === 'icons' ? 'pips' : 'icons';
+          const isPips = state.faceMode === 'pips';
+          el.toggleFaces.classList.toggle('active', isPips);
+          el.toggleFaces.textContent = isPips ? 'Faces: Classic Pips' : 'Faces: Pulp Icons';
+          renderLegend();
+          if (state.currentSession) {
+            renderCurrentRoll({ recordHistory: false, animate: false });
+          }
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         5. ACTION ROLL RENDERING & HISTORY
+         ---------------------------------------------------------------------- */
+      function createDieHTML(val, animate = true) {
+        const isSnake = val === 1;
+        return `
+          <div class="die-face ${animate ? 'rolling' : ''} ${isSnake ? 'snake-eye' : ''}" data-val="${val}" title="${SYMBOL_META[val].name} (${val})">
+            <span class="die-num-badge">${val}</span>
+            ${getDieFaceSVG(val)}
+            ${isSnake ? '<span class="snake-tag">SNAKE EYES</span>' : ''}
+          </div>
+        `;
+      }
+
+      function summarizeSuccesses(groups) {
+        if (!groups || groups.length === 0) return 'No Successes';
+        const countsByTier = new Map();
+        for (const g of groups) {
+          countsByTier.set(g.size, (countsByTier.get(g.size) || 0) + 1);
+        }
+        const tiers = Array.from(countsByTier.keys()).sort((a, b) => b - a);
+        return tiers.map((tier) => `${countsByTier.get(tier)}× ${getTierName(tier)}`).join(', ');
+      }
+
+      function recordHistoryEntry(session) {
+        const lastStep = getCurrentStep(session);
+        if (!lastStep) return;
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 8);
+
+        const entry = {
+          id: session.id,
+          time: timeStr,
+          pool: session.poolSize,
+          phase: PHASE_LABELS[lastStep.phase],
+          summary: summarizeSuccesses(lastStep.eval.groups),
+          failed: lastStep.failed,
+          snakes: lastStep.eval.snakeEyes
+        };
+
+        const existingIdx = state.historyLog.findIndex((h) => h.id === entry.id);
+        if (existingIdx !== -1) {
+          state.historyLog[existingIdx] = entry;
+        } else {
+          state.historyLog.unshift(entry);
+          if (state.historyLog.length > 15) state.historyLog.pop();
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        el.historyCount.textContent = String(state.historyLog.length);
+        if (state.historyLog.length === 0) {
+          el.historyList.innerHTML = `
+            <div style="color:var(--text-dim); font-size:0.8rem; text-align:center; padding:12px;">
+              No rolls recorded yet.
+            </div>`;
+          return;
+        }
+
+        el.historyList.innerHTML = state.historyLog
+          .map((item) => {
+            const failTag = item.failed ? ' <span style="color:#ff8a8a;">(Failed)</span>' : '';
+            const snakeTag = item.snakes > 0 ? ` · <span style="color:var(--accent-brass-bright);">${item.snakes}× Snake Eyes</span>` : '';
+            return `
+              <div class="history-item">
+                <div>
+                  <strong>${item.pool}d6</strong> · <span style="color:var(--text-muted);">${item.phase}</span>${failTag}
+                  <div style="color:var(--text-main); font-weight:700; margin-top:2px;">${item.summary}${snakeTag}</div>
+                </div>
+                <span class="history-time">${item.time}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderCurrentRoll(options = {}) {
+        const { recordHistory = true, animate = true } = options;
+        const session = state.currentSession;
+        if (!session) return;
+
+        const steps = session.steps;
+        const lastStep = getCurrentStep(session);
+        const lastEval = lastStep.eval;
+
+        // 1. Phase Trail
+        el.phaseTrail.style.display = 'flex';
+        el.phaseTrail.innerHTML = steps
+          .map((step, idx) => {
+            const isCurrent = idx === steps.length - 1;
+            const cls = `phase-chip ${isCurrent ? 'current' : ''} ${step.failed ? 'failed' : ''}`;
+            const arrow = idx > 0 ? '<span class="phase-arrow">→</span>' : '';
+            return `${arrow}<span class="${cls}">${PHASE_LABELS[step.phase]}: ${summarizeSuccesses(step.eval.groups)}</span>`;
+          })
+          .join('');
+
+        // 2. Status Banners (Failed Reroll / Failed All-In / Snake Eyes)
+        let bannersHTML = '';
+        if (lastStep.failed) {
+          if (lastStep.phase === PHASES.ALL_IN) {
+            bannersHTML += `
+              <div class="alert-banner banner-fail">
+                <span>ALL-IN FAILED — No improvement! All successes are lost.</span>
+              </div>`;
+          } else {
+            bannersHTML += `
+              <div class="alert-banner banner-fail">
+                <span>RE-ROLL FAILED — No improvement! One lowest success was lost.</span>
+              </div>`;
+          }
+        } else if (lastStep.phase !== PHASES.INITIAL && lastEval.groups.length > 0) {
+          bannersHTML += `
+            <div class="alert-banner banner-success">
+              <span>${PHASE_LABELS[lastStep.phase].toUpperCase()} — ${summarizeSuccesses(lastEval.groups)}</span>
+            </div>`;
+        }
+
+        if (lastEval.snakeEyes > 0) {
+          bannersHTML += `
+            <div class="alert-banner banner-snake">
+              <span>Snake Eyes (Compass Rose / 1): <strong>${lastEval.snakeEyes}</strong> in current pool</span>
+              <span style="font-size:0.74rem; opacity:0.85;">Check Gamble / Risk rules</span>
+            </div>`;
+        }
+        el.statusBanners.innerHTML = bannersHTML;
+
+        // 3. Dice Tray: Matched Sets + Lost Sets + Unmatched Dice
+        let trayHTML = '';
+
+        if (lastEval.groups.length > 0 || lastStep.lostGroups.length > 0) {
+          trayHTML += `<div class="tray-section"><div class="section-label"><span>Matched Sets</span><span>${summarizeSuccesses(lastEval.groups)}</span></div><div class="matched-groups">`;
+
+          for (const group of lastEval.groups) {
+            const diceHTML = Array.from({ length: group.size }, () => createDieHTML(group.value, animate)).join('');
+            const badgeCls = group.size >= 6 ? 'tier-6' : `tier-${group.size}`;
+            trayHTML += `
+              <div class="match-group">
+                <div class="dice-row">${diceHTML}</div>
+                <div class="tier-meta">
+                  <span class="tier-badge ${badgeCls}">${getTierName(group.size)}</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">${group.size}× ${SYMBOL_META[group.value].name}</span>
+                </div>
+              </div>`;
+          }
+
+          for (const lost of lastStep.lostGroups) {
+            const diceHTML = Array.from({ length: lost.size }, () => createDieHTML(lost.value, false)).join('');
+            trayHTML += `
+              <div class="match-group lost">
+                <div class="dice-row">${diceHTML}</div>
+                <div class="tier-meta">
+                  <span class="tier-badge">${getTierName(lost.size)}</span>
+                  <span class="lost-label">Lost Success</span>
+                </div>
+              </div>`;
+          }
+
+          trayHTML += `</div></div>`;
+        } else {
+          trayHTML += `
+            <div class="tray-section">
+              <div class="section-label"><span>Matched Sets</span><span>None</span></div>
+              <div style="color:var(--text-dim); font-size:0.85rem; padding:8px 0;">No matching sets rolled.</div>
+            </div>`;
+        }
+
+        // Unmatched Dice
+        const unmatched = lastEval.unmatched;
+        trayHTML += `<div class="tray-section" style="margin-bottom:0;">
+          <div class="section-label">
+            <span>Unmatched Dice (${unmatched.length})</span>
+            <span>${unmatched.length > 0 ? 'Eligible for Re-roll' : 'All dice matched'}</span>
+          </div>`;
+
+        if (unmatched.length > 0) {
+          trayHTML += `<div class="dice-row">${unmatched.map((v) => createDieHTML(v, animate)).join('')}</div>`;
+        } else {
+          trayHTML += `<div style="color:var(--text-dim); font-size:0.82rem;">No unmatched dice remaining.</div>`;
+        }
+        trayHTML += `</div>`;
+
+        el.diceTray.innerHTML = trayHTML;
+
+        // 4. Phase Action Buttons
+        el.btnReroll.disabled = !canReroll(session);
+        el.btnFreeReroll.disabled = !canFreeReroll(session);
+        el.btnAllIn.disabled = !canAllIn(session);
+
+        if (recordHistory) {
+          recordHistoryEntry(session);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         6. REVOLVER ROULETTE MODULE
+         ---------------------------------------------------------------------- */
+      function renderCylinder() {
+        const cx = 100;
+        const cy = 100;
+        const radius = 52;
+        let chambersHTML = '';
+
+        for (let i = 0; i < 6; i++) {
+          const angleRad = ((i * 60 - 90) * Math.PI) / 180;
+          const x = cx + radius * Math.cos(angleRad);
+          const y = cy + radius * Math.sin(angleRad);
+          const loaded = i < state.bullets;
+
+          if (loaded) {
+            chambersHTML += `
+              <g>
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#120e0c" stroke="#52463d" stroke-width="2" />
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="#d4a24c" stroke="#8c641c" stroke-width="2" />
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#c93b3b" stroke="#6e1a1a" stroke-width="1.5" />
+              </g>`;
+          } else {
+            chambersHTML += `
+              <g>
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#120e0c" stroke="#473e38" stroke-width="2" />
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="#090706" />
+              </g>`;
+          }
+        }
+        el.cylinderChambers.innerHTML = chambersHTML;
+        el.bulletCount.textContent = String(state.bullets);
+        el.btnBulletMinus.disabled = state.bullets <= 1;
+        el.btnBulletPlus.disabled = state.bullets >= 6;
+      }
+
+      function initRoulette() {
+        renderCylinder();
+
+        el.btnBulletMinus.addEventListener('click', () => {
+          if (state.bullets > 1) {
+            state.bullets--;
+            renderCylinder();
+          }
+        });
+
+        el.btnBulletPlus.addEventListener('click', () => {
+          if (state.bullets < 6) {
+            state.bullets++;
+            renderCylinder();
+          }
+        });
+
+        el.btnPullTrigger.addEventListener('click', () => {
+          const roll = Math.floor(Math.random() * 6) + 1;
+          state.cylinderAngle += 720 + roll * 60;
+          el.cylinderSvg.style.transform = `rotate(${state.cylinderAngle}deg)`;
+
+          const isLethal = roll <= state.bullets;
+          el.rouletteResult.className = 'roulette-result ' + (isLethal ? 'bang' : 'click');
+
+          if (isLethal) {
+            el.rouletteResult.innerHTML = `
+              <div class="roulette-headline">BANG! — LEFT FOR DEAD</div>
+              <div style="font-size:0.86rem;">Rolled <strong>${roll}</strong> (Lethal range: 1–${state.bullets})</div>
+            `;
+          } else {
+            const canAdd = state.bullets < 6;
+            el.rouletteResult.innerHTML = `
+              <div class="roulette-headline">CLICK — YOU SURVIVE!</div>
+              <div style="font-size:0.86rem;">Rolled <strong>${roll}</strong> (Safe! Lethal range was 1–${state.bullets})</div>
+              ${canAdd ? '<button id="btn-quick-bullet" class="toggle-btn active" type="button" style="margin-top:6px;">+1 Bullet for Next Roulette</button>' : ''}
+            `;
+            const quickBtn = document.getElementById('btn-quick-bullet');
+            if (quickBtn) {
+              quickBtn.addEventListener('click', () => {
+                if (state.bullets < 6) {
+                  state.bullets++;
+                  renderCylinder();
+                  quickBtn.disabled = true;
+                  quickBtn.textContent = `Loaded (${state.bullets}/6 Bullets)`;
+                }
+              });
+            }
+          }
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         7. FATE COIN MODULE
+         ---------------------------------------------------------------------- */
+      function initCoin() {
+        el.coinHeadsFace.innerHTML = `${getPulpIconSVG(1)}<span>Fortune</span>`;
+        el.coinTailsFace.innerHTML = `${getPulpIconSVG(6)}<span>Peril</span>`;
+
+        function flipCoin() {
+          if (state.coinFlipping) return;
+          state.coinFlipping = true;
+          const isHeads = Math.random() < 0.5;
+
+          const baseSpins = Math.floor(state.coinAngle / 360) * 360 + 1080;
+          state.coinAngle = baseSpins + (isHeads ? 0 : 180);
+          el.coinBody.style.transform = `rotateY(${state.coinAngle}deg)`;
+
+          setTimeout(() => {
+            if (isHeads) {
+              state.coinHeads++;
+              el.coinResultText.textContent = 'HEADS — FORTUNE (Compass Rose)';
+              el.coinResultText.style.color = 'var(--accent-brass-bright)';
+            } else {
+              state.coinTails++;
+              el.coinResultText.textContent = 'TAILS — PERIL (Relic Skull)';
+              el.coinResultText.style.color = 'var(--text-muted)';
+            }
+            el.statHeads.textContent = String(state.coinHeads);
+            el.statTails.textContent = String(state.coinTails);
+            state.coinFlipping = false;
+          }, 880);
+        }
+
+        el.btnFlipCoin.addEventListener('click', flipCoin);
+        el.coinStage.addEventListener('click', flipCoin);
+        el.btnResetCoin.addEventListener('click', () => {
+          state.coinHeads = 0;
+          state.coinTails = 0;
+          el.statHeads.textContent = '0';
+          el.statTails.textContent = '0';
+          el.coinResultText.textContent = 'Tally reset — flip again!';
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         8. WIRE UP ACTION BUTTONS & BOOT
+         ---------------------------------------------------------------------- */
+      el.btnRoll.addEventListener('click', () => {
+        state.currentSession = createRollSession(state.poolSize);
+        renderCurrentRoll();
+      });
+
+      el.btnReroll.addEventListener('click', () => {
+        if (!state.currentSession) return;
+        performReroll(state.currentSession);
+        renderCurrentRoll();
+      });
+
+      el.btnFreeReroll.addEventListener('click', () => {
+        if (!state.currentSession) return;
+        performFreeReroll(state.currentSession);
+        renderCurrentRoll();
+      });
+
+      el.btnAllIn.addEventListener('click', () => {
+        if (!state.currentSession) return;
+        performAllIn(state.currentSession);
+        renderCurrentRoll();
+      });
+
+      el.btnClearHistory.addEventListener('click', () => {
+        state.historyLog = [];
+        renderHistory();
+      });
+
+      // Boot app
+      initTabs();
+      initPoolSelector();
+      renderLegend();
+      initToggles();
+      initRoulette();
+      initCoin();
+    })();
+  </script>
+</body>
+</html>
